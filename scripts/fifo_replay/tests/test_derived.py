@@ -2,6 +2,7 @@ import unittest
 
 from fifo_replay.engine import replay
 from fifo_replay.tests.helpers import C, D, L, P
+from fifo_replay.verify import check
 
 
 def codes(result):
@@ -88,6 +89,16 @@ class TestDerived(unittest.TestCase):
     def test_frozen_quantity_layer_blocks(self):
         r = replay([L(1, 1, 5, "04-01", frozen=True)])
         self.assertEqual((r.blocked, codes(r)), ({1: "2026-04"}, ["frozen_qty_layer"]))
+
+    def test_component_quantity_correction_is_part_of_the_order_cost(self):
+        layers = [L(1, 10, 100, "04-01"), C(2, -4, -48, "04-02", product=1, move=20),
+                  L(3, 1, 12, "04-02", kind="return_in", move=20, origin_move_id=20,
+                    mo_key="mo:1"),
+                  P(4, 1, 60, "04-02", product=2)]
+        r = replay(layers)
+        self.assertEqual((r.values[2], r.values[3]), (D("-40.00"), D("10.00")))
+        self.assertEqual(r.values[4], D("54.00"))  # 60 + (30 - 36)
+        self.assertEqual(check(layers, r), [])
 
 
 if __name__ == "__main__":

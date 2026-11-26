@@ -56,18 +56,24 @@ class _Replay:
         # (product, wh) -> [(order key, Lot)], kept oldest first
         self.queues = defaultdict(list)
         self.result = Result()
-        self.deliveries = defaultdict(list)  # move_id -> out layers
-        self.components = defaultdict(list)  # mo_key -> consume layers
+        self.deliveries = defaultdict(list)  # move_id -> issuing layers
+        self.components = defaultdict(list)  # mo_key -> consume layers, corrections
         self.outputs = defaultdict(list)  # mo_key -> produce layers, by id
         for layer in self.layers:
             if layer.qty > 0:
                 self.receipts[layer.move_id].append(layer)
-            if layer.kind == "out":
+            if layer.kind in ("out", "consume") and layer.qty < 0:
                 self.deliveries[layer.move_id].append(layer)
-            elif layer.kind == "consume":
+            if layer.kind == "consume":
                 self.components[layer.mo_key].append(layer)
             elif layer.kind == "produce":
                 self.outputs[layer.mo_key].append(layer)
+        consumption = {l.move_id for rows in self.components.values() for l in rows}
+        for layer in self.layers:
+            # quantity given back on a component move lowers the order's cost
+            if (layer.kind == "return_in" and layer.mo_key
+                    and layer.origin_move_id in consumption):
+                self.components[layer.mo_key].append(layer)
         for outputs in self.outputs.values():
             outputs.sort(key=lambda l: l.id)
 

@@ -63,9 +63,13 @@ def _check_transfers(layers, result):
 
 def _check_manufacturing(layers, result):
     orders = defaultdict(lambda: ([], []))  # mo_key -> (consumed, produced)
+    consumption = {l.move_id for l in layers if l.kind == "consume"}
     for layer in layers:
         if layer.kind in ("consume", "produce"):
             orders[layer.mo_key][layer.kind == "produce"].append(layer)
+        elif (layer.kind == "return_in" and layer.mo_key
+              and layer.origin_move_id in consumption):
+            orders[layer.mo_key][0].append(layer)
     for key, (consumed, produced) in sorted(orders.items()):
         if not produced or any(l.id not in result.values for l in consumed + produced):
             continue
