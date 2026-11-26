@@ -1,0 +1,28 @@
+"""Layer factories shared by the engine tests."""
+from datetime import datetime
+from decimal import Decimal
+
+from fifo_replay.model import Layer
+
+D = Decimal
+
+_DEFAULT_MOVE = object()
+
+
+def L(id, qty, value, day, kind=None, wh=1, product=1, move=_DEFAULT_MOVE, hour=3, **kw):
+    """Build a layer; ``day`` is "MM-DD" of 2026, ``hour`` is UTC."""
+    month, dom = (int(part) for part in day.split("-"))
+    acc = datetime(2026, month, dom, hour, 0)
+    qty = D(str(qty))
+    kw.setdefault("created", acc)
+    return Layer(
+        id=id,
+        product_id=product,
+        wh_id=wh,
+        qty=qty,
+        value=D(str(value)),
+        acc=acc,
+        kind=kind or ("root" if qty > 0 else "out"),
+        move_id=id if move is _DEFAULT_MOVE else move,
+        **kw,
+    )
