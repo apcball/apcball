@@ -26,3 +26,8 @@ def L(id, qty, value, day, kind=None, wh=1, product=1, move=_DEFAULT_MOVE, hour=
         move_id=id if move is _DEFAULT_MOVE else move,
         **kw,
     )
+
+
+def T(id, qty, day, wh, move, **kw):
+    """Transfer leg carrying a deliberately wrong stored value."""
+    return L(id, qty, 999 if qty > 0 else -1, day, kind="transfer", wh=wh, move=move, **kw)
