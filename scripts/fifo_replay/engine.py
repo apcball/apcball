@@ -280,10 +280,14 @@ class _Replay:
         """Day the target of a value row arrives, or None when it needs none."""
         if layer.kind == "vacuum" and not layer.frozen:
             return None
-        target = self.target_of(layer)
-        if not target or not target[1]:
+        if layer.kind == "lc" and not layer.frozen and (
+                layer.lc_id, layer.move_id) in self.lc_lines:
+            targets = self.receipts.get(layer.move_id, [])
+        else:
+            targets = (self.target_of(layer) or (None, []))[1]
+        if not targets:
             return None
-        return min(bangkok_day(t.acc) for t in target[1])
+        return min(bangkok_day(t.acc) for t in targets)
 
     def keep_value(self, layer):
         """Keep a row's value and carry it on the open lots it belongs to."""

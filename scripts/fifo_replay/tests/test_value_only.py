@@ -67,6 +67,14 @@ class TestValueOnly(unittest.TestCase):
         self.assertEqual(r.adjustments, {("2026-05", 1, 1): D("-30.00")})
         self.assertEqual(check(layers, r), [])
 
+    def test_lc_waits_for_its_move_not_for_the_row_it_topped_up(self):
+        # the stored row hangs under a transfer layer dated after the landed cost
+        layers = [L(1, 10, 100, "04-01"), LC(4, 50, "04-03", parent_id=3),
+                  T(2, -5, "04-10", 1, 50), T(3, 5, "04-10", 2, 50)]
+        r = replay(layers, {(9, 1): D(50)})
+        self.assertEqual(codes(r), [])
+        self.assertEqual((r.values[4], r.values[3]), (D("50.00"), D("75.00")))
+
     def test_lc_without_adjustment_line_keeps_value(self):
         r = replay([L(1, 10, 100, "04-01"), LC(3, 7, "04-02")])
         self.assertEqual((r.values[3], r.queue[0].value), (D("7.00"), D("107.00")))
