@@ -138,6 +138,12 @@ class _Replay:
         self.result.values.update((l.id, part) for l, part in zip(outs, parts))
         self.report(outs[0], "transfer_without_stock", "move %s" % outs[0].move_id)
 
+    def apply_with_latest(self, event):
+        """Legs of one transfer are written together, in the later leg's month."""
+        latest = max(month_of(layer.acc) for layer in event)
+        self.result.deferred.update(
+            (layer.id, latest) for layer in event if month_of(layer.acc) < latest)
+
     def fill(self, layer, pieces):
         """Give an incoming transfer leg the next pieces of the outgoing legs."""
         need = layer.qty
@@ -346,7 +352,7 @@ class _Replay:
             else:
                 self.result.inserts.append(Insert(
                     first.lc_id, first.move_id, first.product_id, wh, first.acc,
-                    share, min(row.id for row in rows)))
+                    share, min(row.id for row in rows), self.month))
             if wh in stock:
                 list(self.add_to_lots(stock[wh], share))
                 self.delivered(first, wh, share)
@@ -422,6 +428,7 @@ class _Replay:
         if frozen:
             self.block(frozen, "frozen_qty_layer")
         elif first.kind == "transfer":
+            self.apply_with_latest(event)
             self.run_transfer(event)
         elif first.qty < 0:
             self.run_out(first)
@@ -475,6 +482,7 @@ class _Replay:
         cancelling = self.cancelling_transfers(pending)
         if cancelling:
             for event in cancelling:
+                self.apply_with_latest(event)
                 self.run_in_place(event)
             return
         circle = self.return_feeding_its_origin(pending, short)
@@ -527,6 +535,9 @@ class _Replay:
             for event in later.pop(day, []) + values:  # value-only rows close the day
                 if event[0].product_id not in self.result.blocked:
                     self.run_value(event)
+                    self.result.deferred.update(
+                        (row.id, self.month) for row in event
+                        if month_of(row.acc) < self.month)
         self.cascade()
         self.finish()
         return self.result

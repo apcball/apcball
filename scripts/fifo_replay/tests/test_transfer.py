@@ -1,6 +1,7 @@
 import unittest
 
 from fifo_replay.engine import replay
+from fifo_replay.model import apply_month
 from fifo_replay.tests.helpers import D, L, T
 from fifo_replay.verify import check
 
@@ -49,6 +50,13 @@ class TestTransfer(unittest.TestCase):
         r = replay([T(1, -1, "04-05", 1, 50), T(2, 1, "04-05", 2, 50)])
         self.assertEqual(r.blocked, {1: "2026-04"})
         self.assertEqual([i.code for i in r.issues], ["shortage"])
+
+    def test_legs_either_side_of_a_month_end_are_applied_in_the_later_month(self):
+        layers = [L(1, 10, 100, "04-01"),
+                  T(2, 4, "04-30", 2, 50, hour=16), T(3, -4, "04-30", 1, 50, hour=18)]
+        r = replay(layers)
+        self.assertEqual([apply_month(r, l) for l in layers],
+                         ["2026-04", "2026-05", "2026-05"])
 
     def test_unequal_quantities_block_product(self):
         r = replay([L(1, 10, 100, "04-01"), T(2, -4, "04-02", 1, 50),

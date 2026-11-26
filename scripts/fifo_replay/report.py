@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from openpyxl import Workbook
 
-from fifo_replay.model import bangkok_day, month_of
+from fifo_replay.model import apply_month, bangkok_day, month_of
 
 ZERO = Decimal(0)
 # review order inside a month: upstream warehouses first (spec section 3.1)
@@ -36,6 +36,7 @@ def write_report(path, month, layers, result, names):
         since = result.blocked.get(pid)
         return since is not None and when >= since
 
+    stopped_now = {p: m for p, m in result.blocked.items() if m <= month}
     # (wh, product) -> qty, old closing, new closing, old COGS, new COGS
     figures = defaultdict(lambda: [ZERO] * 5)
     blocked_in = defaultdict(set)
@@ -44,29 +45,31 @@ def write_report(path, month, layers, result, names):
         when = month_of(layer.acc)
         if when > month:
             continue
-        if layer.product_id in result.blocked:
+        if layer.product_id in stopped_now:
             blocked_in[layer.wh_id].add(layer.product_id)
         new = result.values.get(layer.id)
         if new is None or excluded(layer.product_id, when):
             continue
+        applies = apply_month(result, layer)
+        if applies > month:  # a later month writes it: the stored value still holds
+            new = layer.value
         row = figures[(layer.wh_id, layer.product_id)]
         row[0] += layer.qty
         row[1] += layer.value
         row[2] += new
-        if when == month:
-            if layer.qty < 0:
-                row[3] += layer.value
-                row[4] += new
-            if new != layer.value:
-                changes.append([
-                    layer.id, product(layer.product_id), warehouse(layer.wh_id), when,
-                    _number(layer.value), _number(new), _number(new - layer.value)])
+        if when == month and layer.qty < 0:
+            row[3] += layer.value
+            row[4] += new
+        if applies == month and new != layer.value:
+            changes.append([
+                layer.id, product(layer.product_id), warehouse(layer.wh_id), when,
+                _number(layer.value), _number(new), _number(new - layer.value)])
     for row in result.inserts:
         when = month_of(row.acc)
-        if when > month or excluded(row.product_id, when):
+        if row.month > month or excluded(row.product_id, when):
             continue
         figures[(row.wh_id, row.product_id)][2] += row.value
-        if when == month:
+        if row.month == month:
             changes.append([
                 "ใหม่ (LC %s)" % row.lc_id, product(row.product_id), warehouse(row.wh_id),
                 when, 0.0, _number(row.value), _number(row.value)])
@@ -97,7 +100,7 @@ def write_report(path, month, layers, result, names):
             len(blocked_in.get(wid, ()))])
     summary.append([
         "รวม", _number(totals[0]), _number(totals[1]), _number(totals[1] - totals[0]),
-        _number(totals[2]), _number(totals[3]), len(result.blocked)])
+        _number(totals[2]), _number(totals[3]), len(stopped_now)])
 
     for wid in shown:
         sheet = book.create_sheet(warehouse(wid)[:31])
@@ -135,7 +138,7 @@ def write_report(path, month, layers, result, names):
 
     stopped = book.create_sheet("ถูกหยุด")
     stopped.append(["สินค้า", "หยุดตั้งแต่เดือน", "สาเหตุ"])
-    for pid, since in sorted(result.blocked.items(), key=lambda kv: (kv[1], product(kv[0]))):
+    for pid, since in sorted(stopped_now.items(), key=lambda kv: (kv[1], product(kv[0]))):
         causes = Counter(i.code for i in result.issues if i.product_id == pid)
         stopped.append([product(pid), since, ", ".join(sorted(causes))])
 

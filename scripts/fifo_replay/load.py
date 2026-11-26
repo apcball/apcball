@@ -53,6 +53,13 @@ def load_layers(csv_path):
         qty = Decimal(row["qty"])
         if row["move_id"] and qty:
             signs[row["move_id"]].add(1 if qty > 0 else -1)
+    one_sided = sorted({
+        int(row["move_id"]) for row in rows
+        if row["move_id"] and Decimal(row["qty"])
+        and row["src_usage"] in STOCK_USAGES and row["dst_usage"] in STOCK_USAGES
+        and len(signs[row["move_id"]]) < 2})
+    if one_sided:
+        raise ValueError("transfer moves with only one leg: %s" % one_sided[:20])
     layers = []
     for row in rows:
         kind = classify(row, signs.get(row["move_id"], set()))

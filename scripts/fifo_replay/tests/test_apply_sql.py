@@ -8,11 +8,12 @@ from pathlib import Path
 from fifo_replay import db, sql
 from fifo_replay.engine import replay
 from fifo_replay.load import load_layers, load_lc_lines
-from fifo_replay.model import Issue
-from fifo_replay.tests.helpers import D, SCENARIO, SCENARIO_LC_LINES
+from fifo_replay.model import Issue, apply_month
+from fifo_replay.tests.helpers import D, L, LC, SCENARIO, SCENARIO_LC_LINES
 from fifo_replay.tests.pg import docker_available, start_postgres, stop_postgres
 
 APRIL_END = "2026-04-30 17:00:00"
+MAY_END = "2026-05-31 17:00:00"
 FOREVER = "9999-01-01 00:00:00"
 
 SCHEMA = """
@@ -142,7 +143,8 @@ class TestApplySql(unittest.TestCase):
 
     def dry(self, end=APRIL_END):
         tables = self.scalar("SELECT to_regclass('fifo_replay_orig') IS NOT NULL") == "t"
-        layers = load_layers(self.csv(sql.extract_layers(end, tables)))
+        # the replay always reads everything; ``end`` bounds the fingerprint only
+        layers = load_layers(self.csv(sql.extract_layers(FOREVER, tables)))
         lines = load_lc_lines(self.csv(sql.extract_lc_lines()))
         return layers, replay(layers, lines), self.scalar(sql.fingerprint_sql(end))
 
@@ -298,6 +300,88 @@ class TestApplySql(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "earlier month"):
             self.write(sql.cutover_sql(
                 "c1", "2026-05", result, layers, fingerprint, FOREVER))
+
+    def test_apply_rollback_leaves_the_live_queue_alone(self):
+        self.apply("r1")
+        self.write("UPDATE stock_valuation_layer SET remaining_qty = 0,"
+                   " remaining_value = 0 WHERE id = 1;")  # a live delivery
+        self.write(sql.rollback_sql("r1"))
+        self.assertEqual(self.number(
+            "SELECT remaining_qty FROM stock_valuation_layer WHERE id = 1"), D(0))
+        self.assertEqual(self.value(7), D(20))
+
+    def test_rollback_refuses_after_a_value_was_edited(self):
+        self.apply("r1")
+        self.write("UPDATE stock_valuation_layer SET value = 123 WHERE id = 7;")
+        before = self.snapshot()
+        with self.assertRaisesRegex(RuntimeError, "changed after"):
+            self.write(sql.rollback_sql("r1"))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_cutover_rollback_refuses_after_live_consumption(self):
+        layers, result, fingerprint = self.dry(FOREVER)
+        self.write(sql.cutover_sql(
+            "c1", "2026-04", result, layers, fingerprint, FOREVER))
+        self.write("UPDATE stock_valuation_layer SET remaining_qty = remaining_qty - 1"
+                   " WHERE id = 1;")
+        with self.assertRaisesRegex(RuntimeError, "changed after"):
+            self.write(sql.rollback_sql("c1"))
+
+    def test_later_edit_of_a_replayed_value_is_reported_as_drift(self):
+        self.apply("r1")
+        self.assertEqual(self.scalar(sql.drift_query()), "")
+        self.write("UPDATE stock_valuation_layer SET value = 120 WHERE id = 7;")
+        self.assertEqual(self.scalar(sql.drift_query()), "7")
+        self.write("UPDATE stock_valuation_layer SET value = 20 WHERE id = 7;")
+        self.assertEqual(self.scalar(sql.drift_query()), "")  # back to the original
+
+    def test_product_blocked_after_apply_gets_its_original_values_back(self):
+        original = self.snapshot()
+        self.apply("r1")
+        applied = self.snapshot()
+        self.write(  # a back-dated April issue makes product 1 short
+            "INSERT INTO stock_move (id, reference, location_id, location_dest_id, state)"
+            " VALUES (500, 'LATE', 2, 4, 'done');"
+            "INSERT INTO stock_valuation_layer (id, company_id, product_id, quantity,"
+            " value, stock_move_id, warehouse_id, create_date, accounting_date)"
+            " VALUES (90, 1, 1, -99, -1, 500, 1, '2026-04-01 04:00', '2026-04-01 04:00');")
+        layers, result, fingerprint = self.dry()
+        self.assertEqual(set(result.blocked), {1, 2})
+        out = self.write(sql.apply_sql(
+            "r2", "2026-04", result, layers, fingerprint, APRIL_END))
+        self.assertIn("restored", out)
+        self.assertEqual(self.value(7), D(20))
+        self.assertEqual(self.scalar(
+            "SELECT count(*) FROM stock_valuation_layer WHERE id > 100"), "0")
+        self.assertEqual(self.scalar(sql.drift_query()), "")
+        with self.assertRaisesRegex(RuntimeError, "r2"):
+            self.write(sql.rollback_sql("r1"))
+        self.write("DELETE FROM stock_valuation_layer WHERE id = 90;")
+        self.write(sql.rollback_sql("r2"))
+        self.assertEqual(self.snapshot(), applied)
+        self.write(sql.rollback_sql("r1"))
+        self.assertEqual(self.snapshot(), original)
+
+    def test_a_month_cannot_be_applied_before_the_earlier_ones(self):
+        before = self.snapshot()
+        layers, result, fingerprint = self.dry(FOREVER)
+        with self.assertRaisesRegex(RuntimeError, "earlier month"):
+            self.write(sql.apply_sql(
+                "r1", "2026-05", result, layers, fingerprint, FOREVER))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_landed_cost_before_a_next_month_receipt_survives_month_by_month(self):
+        scenario = [L(1, 10, 100, "05-02"), LC(3, 20, "04-25")]
+        self.write(seed_script(scenario, {(9, 1): D(30)}))
+        layers, result = self.apply("apr", "2026-04", APRIL_END)
+        self.assertEqual(apply_month(result, [l for l in layers if l.id == 3][0]),
+                         "2026-05")
+        self.assertEqual(self.value(3), D(20))  # not April's to write
+        self.apply("may", "2026-05", MAY_END)
+        self.assertEqual(self.value(3), D(30))
+        layers, result, fingerprint = self.dry(FOREVER)
+        self.write(sql.cutover_sql(
+            "c1", "2026-06", result, layers, fingerprint, FOREVER))
 
     def test_cutover_leaves_blocked_products_queue_alone(self):
         layers, result, fingerprint = self.dry(FOREVER)

@@ -73,6 +73,19 @@ class TestReport(unittest.TestCase):
         self.assertLessEqual({"customer_return_no_origin", "lc_consumed"}, codes)
 
 
+class TestReportMonth(unittest.TestCase):
+    def test_a_later_month_is_not_shown_as_april(self):
+        layers = [L(1, 10, 100, "04-01"), LC(3, 20, "04-20", move=2, parent_id=2),
+                  L(2, 10, 100, "05-02"), L(4, -99, 0, "05-03", product=1)]
+        path = Path(tempfile.mkdtemp()) / "report.xlsx"
+        write_report(path, "2026-04", layers, replay(layers, {(9, 2): D(30)}), NAMES)
+        book = openpyxl.load_workbook(path)
+        self.assertEqual(rows(book["ถูกหยุด"])[1:], [])  # blocked only from May
+        self.assertEqual(rows(book["สรุป"])[-1][6], 0)
+        self.assertEqual(rows(book["รายการเปลี่ยน"])[1:], [])
+        self.assertAlmostEqual(rows(book["สรุป"])[-1][5], 120.0)
+
+
 class TestSerialize(unittest.TestCase):
     def test_result_json_roundtrip(self):
         layers = SCENARIO + [
@@ -80,7 +93,9 @@ class TestSerialize(unittest.TestCase):
               frozen=True),
             L(21, 0, 4, "04-06", kind="price_diff", parent_id=999),
             L(22, -1, 0, "05-03", product=9)]
-        result = replay(layers, SCENARIO_LC_LINES)
+        layers += [LC(23, 5, "04-07", move=24, parent_id=24), L(24, 1, 1, "05-04")]
+        result = replay(layers, {**SCENARIO_LC_LINES, (9, 24): D(5)})
+        self.assertTrue(result.deferred)
         self.assertTrue(result.inserts and result.nowh_value and result.unplaced
                         and result.issues and result.blocked and result.adjustments)
         self.assertEqual(result_from_json(result_to_json(result)), result)
@@ -169,8 +184,9 @@ class TestCli(CliCase):
         fake = self.fake()
         cli.main(["dry", "2026-04", "--run", "r1"])
         fake.calls.clear()
-        for command in (["apply", "r1"], ["rollback", "r1"]):
-            self.assertNotEqual(cli.main(command), 0)
+        for command in (["apply", "r1", "--target", "prod"],
+                        ["rollback", "r1", "--target", "prod"]):
+            self.assertEqual(cli.main(command), 2)
         self.assertEqual(fake.calls, [])
 
     def test_apply_refuses_a_dry_run_of_another_database(self):
@@ -183,9 +199,51 @@ class TestCli(CliCase):
 
     def test_cutover_needs_freeze_flag(self):
         fake = self.fake()
-        self.assertNotEqual(cli.main(["cutover", "2026-04", "--target", "uat"]), 0)
-        with mock.patch.dict(os.environ, {"FREEZE_CONFIRMED": "1"}):
-            self.assertNotEqual(cli.main(["cutover", "2026-04"]), 0)  # prod unconfirmed
+        self.assertEqual(cli.main(["cutover", "2026-04", "--target", "test:x"]), 2)
+        self.assertEqual(fake.calls, [])
+
+    def test_dry_replays_everything_but_fingerprints_the_month(self):
+        fake = self.fake()
+        cli.main(["dry", "2026-04", "--run", "r1"])
+        extract = [s for s, _ in fake.calls if "AS parent_qty" in s]
+        self.assertIn("9999-01-01", extract[0])
+        for script, _ in fake.calls:
+            if "md5(" in script:
+                self.assertIn("2026-04-30 17:00:00", script)
+
+    def test_writes_need_an_explicit_target(self):
+        fake = self.fake()
+        cli.main(["dry", "2026-04", "--run", "r1"])
+        fake.calls.clear()
+        with mock.patch.dict(os.environ, {"CONFIRM": "APPLY-PROD", "FREEZE_CONFIRMED": "1",
+                                          "BACKUP_FILE": "/b.dump"}):
+            for command in (["apply", "r1"], ["rollback", "r1"], ["cutover", "2026-04"]):
+                self.assertEqual(cli.main(command), 2, command)
+        self.assertEqual(fake.calls, [])
+
+    def test_prod_apply_needs_a_backup_that_exists(self):
+        fake = self.fake()
+        cli.main(["dry", "2026-04", "--run", "r1"])
+        fake.calls.clear()
+        command = ["apply", "r1", "--target", "prod"]
+        with mock.patch.dict(os.environ, {"CONFIRM": "APPLY-PROD"}):
+            os.environ.pop("BACKUP_FILE", None)
+            self.assertEqual(cli.main(command), 2)
+            os.environ["BACKUP_FILE"] = "/home/x/svl.dump"
+            with mock.patch.object(db, "remote_file_exists", return_value=False):
+                self.assertEqual(cli.main(command), 2)
+            self.assertEqual(fake.calls, [])
+            with mock.patch.object(db, "remote_file_exists", return_value=True):
+                self.assertEqual(cli.main(command), 0)
+        self.assertEqual([readonly for _, readonly in fake.calls], [False])
+
+    def test_cutover_is_closed_on_real_databases(self):
+        fake = self.fake()
+        env = {"CONFIRM": "APPLY-PROD", "FREEZE_CONFIRMED": "1", "BACKUP_FILE": "/b.dump"}
+        with mock.patch.dict(os.environ, env):
+            for target in ("prod", "uat"):
+                self.assertEqual(
+                    cli.main(["cutover", "2026-04", "--target", target]), 2, target)
         self.assertEqual(fake.calls, [])
 
     def test_bad_month_is_rejected(self):
@@ -221,6 +279,20 @@ class TestCliAgainstPostgres(CliCase):
         self.assertEqual(cli.main(["rollback", "apr"] + t), 0)
         self.assertEqual(self.total(), before)
         self.assertNotEqual(cli.main(["rollback", "apr"] + t), 0)
+        db.run_sql(self.target, "UPDATE stock_valuation_layer SET value = value + 1"
+                   " WHERE id = 7;", readonly=False)
+        self.assertEqual(cli.main(["apply", "apr"] + t), 2)  # stale dry run
+        db.run_sql(self.target, "UPDATE stock_valuation_layer SET value = value - 1"
+                   " WHERE id = 7;", readonly=False)
+        self.assertEqual(cli.main(["dry", "2026-04", "--run", "apr2"] + t), 0)
+        self.assertEqual(cli.main(["apply", "apr2"] + t), 0)
+        db.run_sql(self.target, "UPDATE stock_valuation_layer SET value = 777"
+                   " WHERE id = 7;", readonly=False)
+        self.assertEqual(cli.main(["dry", "2026-04", "--run", "apr3"] + t), 1)
+        self.assertIn("DRIFT layer 7", " ".join(self.meta("apr3")["violations"]))
+        db.run_sql(self.target, "UPDATE stock_valuation_layer SET value = 8"
+                   " WHERE id = 7;", readonly=False)
+        self.assertEqual(cli.main(["rollback", "apr2"] + t), 0)
         with mock.patch.dict(os.environ, {"FREEZE_CONFIRMED": "1"}):
             self.assertEqual(cli.main(["cutover", "2026-04", "--run", "cut"] + t), 0)
         value, remaining = self.total().split()

@@ -33,6 +33,14 @@ def _command(target, readonly):
     raise ValueError("unknown target %r" % target)
 
 
+def remote_file_exists(path):
+    """True when ``path`` is a non-empty file on the production server."""
+    if not re.fullmatch(r"/[A-Za-z0-9_./-]+", path):
+        raise ValueError("not a plain absolute path: %r" % path)
+    return subprocess.run(
+        ["ssh", "mog-prod", "test -s %s" % path], capture_output=True).returncode == 0
+
+
 def run_sql(target, script, *, readonly=True):
     """Run ``script`` and return psql's output; raise RuntimeError on any error."""
     done = subprocess.run(

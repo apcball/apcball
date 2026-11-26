@@ -63,6 +63,7 @@ class Insert:
     acc: datetime
     value: Decimal
     parent_id: int
+    month: str = ""  # month whose apply writes it
 
 
 @dataclass
@@ -77,6 +78,8 @@ class Result:
     unplaced: dict = field(default_factory=dict)  # (product, wh) -> value
     # (month, product, wh) -> what the queue holds beyond the book in that month
     adjustments: dict = field(default_factory=dict)
+    # layer_id -> month that applies it, where that is later than the layer's own
+    deferred: dict = field(default_factory=dict)
 
 
 def money(value: Decimal) -> Decimal:
@@ -89,3 +92,8 @@ def bangkok_day(ts: datetime) -> date:
 
 def month_of(ts: datetime) -> str:
     return max(bangkok_day(ts).strftime("%Y-%m"), OPENING_MONTH)
+
+
+def apply_month(result: Result, layer: Layer) -> str:
+    """Month whose apply writes ``layer``: the latest one its value depends on."""
+    return result.deferred.get(layer.id, month_of(layer.acc))

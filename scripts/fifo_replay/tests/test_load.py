@@ -93,6 +93,12 @@ class TestLoad(unittest.TestCase):
         self.assertEqual((layers[5].kind, layers[5].origin_move_id), ("return_in", 103))
         self.assertEqual(layers[6].kind, "out")
 
+    def test_a_one_sided_internal_move_is_refused(self):
+        text = HEADER + ("7,10,3,1,10.00,2026-04-05 03:00:00,2026-04-05 03:00:00,104,,,,,f,"
+                         "INT,internal,internal,,,,\n")
+        with self.assertRaisesRegex(ValueError, "104"):
+            load_layers(write(text))
+
     def test_load_lc_lines_and_decisions(self):
         self.assertEqual(load_lc_lines(write("cost_id,move_id,total\n9,1,12.5\n")),
                          {(9, 1): D("12.5")})
@@ -129,6 +135,15 @@ class TestDb(unittest.TestCase):
                 self.assertEqual("default_transaction_read_only=on" in argv, readonly,
                                  (target, readonly))
                 self.assertNotIn("env", run.call_args.kwargs)
+
+    def test_backup_path_is_checked_on_the_server(self):
+        found = mock.Mock(returncode=0)
+        with mock.patch.object(db.subprocess, "run", return_value=found) as run:
+            self.assertTrue(db.remote_file_exists("/home/x/svl.dump"))
+        self.assertEqual(run.call_args.args[0][-1], "test -s /home/x/svl.dump")
+        for path in ("svl.dump", "/a;rm -rf /", ""):
+            with self.assertRaises(ValueError):
+                db.remote_file_exists(path)
 
     def test_unknown_target_is_rejected(self):
         for target in ("live", "test:", "test:a;rm"):

@@ -24,6 +24,7 @@ def result_to_json(result):
         inserts=[asdict(row) for row in result.inserts],
         blocked=result.blocked,
         issues=[asdict(issue) for issue in result.issues],
+        deferred=result.deferred,
         closing=[[key, value] for key, value in result.closing.items()],
     )
     for name in _PAIR_VALUES:
@@ -43,6 +44,7 @@ def result_from_json(text):
                  for row in data["inserts"]],
         blocked={int(k): v for k, v in data["blocked"].items()},
         issues=[Issue(**issue) for issue in data["issues"]],
+        deferred={int(k): v for k, v in data["deferred"].items()},
         closing={tuple(k): (Decimal(q), Decimal(v)) for k, (q, v) in data["closing"]},
         **{name: {tuple(k): Decimal(v) for k, v in data[name]} for name in _PAIR_VALUES},
     )

@@ -1,6 +1,7 @@
 import unittest
 
 from fifo_replay.engine import replay
+from fifo_replay.model import apply_month
 from fifo_replay.tests.helpers import D, L, LC, T
 from fifo_replay.verify import check
 
@@ -57,6 +58,19 @@ class TestValueOnly(unittest.TestCase):
         self.assertEqual(r.adjustments, {("2026-04", 1, 1): D("-50.00"),
                                          ("2026-05", 1, 1): D("50.00")})
         self.assertEqual(check(layers, r), [])
+
+    def test_a_value_row_is_applied_in_the_month_its_receipt_arrives(self):
+        layers = [LC(3, 50, "04-20"), L(1, 10, 100, "05-02"),
+                  L(4, 10, 100, "04-02", product=2)]
+        r = replay(layers, {(9, 1): D(50)})
+        self.assertEqual({l.id: apply_month(r, l) for l in layers},
+                         {3: "2026-05", 1: "2026-05", 4: "2026-04"})
+
+    def test_a_landed_cost_share_inserted_late_carries_the_arrival_month(self):
+        layers = [LC(4, 50, "04-20"), L(1, 10, 100, "05-02"),
+                  T(2, -5, "05-02", 1, 50, hour=4), T(3, 5, "05-02", 2, 50, hour=4)]
+        r = replay(layers, {(9, 1): D(50)})
+        self.assertEqual([i.month for i in r.inserts], ["2026-05"])
 
     def test_price_diff_dated_before_its_receipt_waits_too(self):
         layers = [L(3, 0, -30, "04-20", kind="price_diff", wh=None, move=1,
