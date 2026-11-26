@@ -47,3 +47,17 @@ def LC(id, value, day, wh=1, move=1, **kw):
     """Landed cost number 9 on the receipt layer 1."""
     kw.setdefault("parent_id", 1)
     return L(id, 0, value, day, kind="lc", wh=wh, move=move, lc_id=9, **kw)
+
+
+# receipt -> transfer -> consume -> produce -> delivery -> landed cost -> May issue
+SCENARIO = [
+    L(1, 10, 100, "04-01"),
+    T(2, -6, "04-02", 1, 50),
+    T(3, 6, "04-02", 2, 50),
+    C(4, -4, -40, "04-03", product=1, wh=2),
+    P(5, 2, 55, "04-03", product=2, wh=2),
+    L(6, -1, -27, "04-04", product=2, wh=2, move=60),
+    LC(7, 20, "04-05"),
+    L(8, -1, -10, "05-02"),
+]
+SCENARIO_LC_LINES = {(9, 1): D("20")}
