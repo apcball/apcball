@@ -41,3 +41,9 @@ def C(id, qty, value, day, product, mo="mo:1", **kw):
 def P(id, qty, value, day, product, mo="mo:1", **kw):
     """Manufacturing (or unbuild) output."""
     return L(id, qty, value, day, kind="produce", product=product, mo_key=mo, **kw)
+
+
+def LC(id, value, day, wh=1, move=1, **kw):
+    """Landed cost number 9 on the receipt layer 1."""
+    kw.setdefault("parent_id", 1)
+    return L(id, 0, value, day, kind="lc", wh=wh, move=move, lc_id=9, **kw)

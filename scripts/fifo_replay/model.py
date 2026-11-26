@@ -74,6 +74,8 @@ class Result:
     closing: dict = field(default_factory=dict)  # (month, product, wh) -> (qty, value)
     nowh_value: dict = field(default_factory=dict)  # (product, wh) -> value
     unplaced: dict = field(default_factory=dict)  # (product, wh) -> value
+    # (month, product, wh) -> what the queue holds beyond the book in that month
+    adjustments: dict = field(default_factory=dict)
 
 
 def money(value: Decimal) -> Decimal:

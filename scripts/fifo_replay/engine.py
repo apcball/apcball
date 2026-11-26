@@ -9,7 +9,7 @@ from decimal import Decimal
 from itertools import groupby
 
 from fifo_replay.model import (
-    CUTOFF, QTY_EPS, Issue, Lot, Result, bangkok_day, money, month_of)
+    CENT, CUTOFF, QTY_EPS, Insert, Issue, Lot, Result, bangkok_day, money, month_of)
 
 ZERO = Decimal(0)
 
@@ -27,14 +27,32 @@ def _group_events(layers):
     """Layers that must be priced together; ``layers`` is already in order."""
     events = {}
     for layer in layers:
-        key = ("move", layer.move_id) if layer.kind == "transfer" else ("layer", layer.id)
+        if layer.kind == "transfer" and layer.qty:
+            key = ("move", layer.move_id)
+        elif layer.kind == "lc" and not layer.frozen:
+            key = ("lc", layer.lc_id, layer.move_id)
+        else:
+            key = ("layer", layer.id)
         events.setdefault(key, []).append(layer)
     return list(events.values())
 
 
+def _split(total, weights):
+    """Share ``total`` over ``weights`` in cents; the last takes the remainder."""
+    if not sum(weights):
+        weights = [Decimal(1)] * len(weights)
+    parts = [money(total * w / sum(weights)) for w in weights]
+    parts[-1] = total - sum(parts[:-1], ZERO)
+    return parts
+
+
 class _Replay:
-    def __init__(self, layers):
+    def __init__(self, layers, lc_lines, decisions):
         self.layers = sorted(layers, key=_order)
+        self.lc_lines = lc_lines
+        self.decisions = decisions
+        self.by_id = {layer.id: layer for layer in self.layers}
+        self.receipts = defaultdict(list)  # move_id -> incoming layers
         # (product, wh) -> [(order key, Lot)], kept oldest first
         self.queues = defaultdict(list)
         self.result = Result()
@@ -42,6 +60,8 @@ class _Replay:
         self.components = defaultdict(list)  # mo_key -> consume layers
         self.outputs = defaultdict(list)  # mo_key -> produce layers, by id
         for layer in self.layers:
+            if layer.qty > 0:
+                self.receipts[layer.move_id].append(layer)
             if layer.kind == "out":
                 self.deliveries[layer.move_id].append(layer)
             elif layer.kind == "consume":
@@ -172,9 +192,7 @@ class _Replay:
         weights = [o.value for o in outputs]
         if not sum(weights):
             weights = [o.qty for o in outputs]
-        parts = [money(delta * w / sum(weights)) for w in weights]
-        parts[-1] = delta - sum(parts[:-1], ZERO)
-        return parts[outputs.index(layer)]
+        return _split(delta, weights)[outputs.index(layer)]
 
     def report(self, layer, code, detail=""):
         self.result.issues.append(Issue(
@@ -189,6 +207,145 @@ class _Replay:
     def is_excluded(self, product_id, month):
         blocked = self.result.blocked.get(product_id)
         return blocked is not None and month >= blocked
+
+    # -- value-only layers --------------------------------------------------
+
+    def open_lots(self, product_id, key=None, wh_id=None):
+        """Open lots of a product, oldest first, optionally by origin and warehouse."""
+        found = []
+        for (product, wh), queue in sorted(self.queues.items()):
+            if product != product_id or wh_id not in (None, wh):
+                continue
+            found.extend(
+                (order, lot) for order, lot in queue
+                if key is None or key in lot.lineage)
+        return [lot for _, lot in sorted(found, key=lambda item: item[0])]
+
+    def adjust(self, layer, wh_id, amount):
+        """Record that the queue holds ``amount`` more than the book."""
+        key = (month_of(layer.acc), layer.product_id, wh_id)
+        self.result.adjustments[key] = self.result.adjustments.get(key, ZERO) + amount
+
+    def unplaced(self, layer):
+        """The layer keeps its value but no lot can carry it."""
+        if layer.wh_id is None:
+            return
+        key = (layer.product_id, layer.wh_id)
+        self.result.unplaced[key] = self.result.unplaced.get(key, ZERO) + layer.value
+        self.adjust(layer, layer.wh_id, -layer.value)
+
+    def add_to_lots(self, lots, value):
+        for lot, part in zip(lots, _split(value, [lot.qty for lot in lots])):
+            lot.value += part
+            yield lot, part
+
+    def target_of(self, layer):
+        """(lineage key, target layers) of a value row, or None without a target."""
+        if layer.parent_id is not None:
+            parent = self.by_id.get(layer.parent_id)
+            return (_lkey(parent), [parent]) if parent else (None, [])
+        if layer.kind == "lc":
+            if layer.move_id is None:
+                return None, []
+            return layer.move_id, self.receipts.get(layer.move_id, [])
+        return None
+
+    def too_early(self, layer, targets):
+        """Report and keep a value row whose target is absent or dated later."""
+        if targets and min(bangkok_day(t.acc) for t in targets) <= bangkok_day(layer.acc):
+            return False
+        if targets:
+            self.report(layer, "value_before_receipt")
+        self.unplaced(layer)
+        return True
+
+    def keep_value(self, layer):
+        """Keep a row's value and carry it on the open lots it belongs to."""
+        self.result.values[layer.id] = layer.value
+        target = self.target_of(layer)
+        if target is None:  # manual row without a parent: oldest lot of its warehouse
+            lots = self.open_lots(layer.product_id, wh_id=layer.wh_id)[:1]
+        else:
+            key, targets = target
+            if self.too_early(layer, targets):
+                return
+            lots = self.open_lots(layer.product_id, key, layer.wh_id)
+        if not lots:
+            self.report(layer, "value_unplaced", str(layer.value))
+            self.unplaced(layer)
+            return
+        for lot, part in self.add_to_lots(lots, layer.value):
+            if layer.wh_id is None:
+                nowh = (layer.product_id, lot.wh_id)
+                self.result.nowh_value[nowh] = self.result.nowh_value.get(nowh, ZERO) + part
+                self.adjust(layer, lot.wh_id, part)
+
+    def run_landed_cost(self, rows):
+        """Re-price one landed cost on the share of its target still in stock."""
+        first = rows[0]
+        total = self.lc_lines.get((first.lc_id, first.move_id))
+        if total is None or any(row.wh_id is None for row in rows):
+            for row in rows:
+                self.report(row, "lc_no_line")
+                self.keep_value(row)
+            return
+        targets = self.receipts.get(first.move_id, [])
+        if not targets or min(bangkok_day(t.acc) for t in targets) > bangkok_day(first.acc):
+            for row in rows:
+                self.result.values[row.id] = row.value
+                self.too_early(row, targets)
+            return
+        stock = defaultdict(list)  # wh -> lots of the target still open
+        for lot in self.open_lots(first.product_id, first.move_id):
+            stock[lot.wh_id].append(lot)
+        open_qty = {wh: sum(lot.qty for lot in lots) for wh, lots in stock.items()}
+        target_qty = sum(t.qty for t in targets)
+        in_stock = sum(open_qty.values(), ZERO)
+        whole = max(target_qty, in_stock)
+        shares = {wh: money(total * open_qty[wh] / whole) for wh in sorted(open_qty)}
+        if shares and in_stock >= target_qty - QTY_EPS:
+            last = max(shares)
+            shares[last] = total - sum(v for wh, v in shares.items() if wh != last)
+        by_wh = defaultdict(list)
+        for row in sorted(rows, key=lambda r: r.id):
+            by_wh[row.wh_id].append(row)
+        for wh in sorted(set(by_wh) | set(shares)):
+            share = shares.get(wh, money(ZERO))
+            if wh in by_wh:
+                parts = _split(share, [row.value for row in by_wh[wh]])
+                self.result.values.update(
+                    (row.id, part) for row, part in zip(by_wh[wh], parts))
+            else:
+                self.result.inserts.append(Insert(
+                    first.lc_id, first.move_id, first.product_id, wh, first.acc,
+                    share, min(row.id for row in rows)))
+            if wh in stock:
+                list(self.add_to_lots(stock[wh], share))
+        dropped = total - sum(shares.values(), ZERO)
+        if dropped > CENT:
+            self.report(first, "lc_consumed", str(dropped))
+
+    def run_value(self, rows):
+        layer = rows[0]
+        if layer.frozen or layer.kind == "price_diff":
+            self.keep_value(layer)
+        elif layer.kind == "lc":
+            self.run_landed_cost(rows)
+        elif layer.kind == "vacuum":
+            if layer.parent_id in self.by_id:
+                self.result.values[layer.id] = money(ZERO)
+                self.report(layer, "vacuum_zeroed", str(layer.value))
+            else:
+                self.result.values[layer.id] = layer.value
+                self.unplaced(layer)
+        else:
+            decision = self.decisions.get(layer.id)
+            if decision == "zero":
+                self.result.values[layer.id] = money(ZERO)
+                return
+            if decision != "keep":
+                self.report(layer, "manual_undecided", str(layer.value))
+            self.keep_value(layer)
 
     # -- readiness ---------------------------------------------------------
 
@@ -283,7 +440,11 @@ class _Replay:
     def run(self):
         events = _group_events(self.layers)
         for _, day_events in groupby(events, key=lambda e: bangkok_day(e[0].acc)):
-            self.run_day(list(day_events))
+            day_events = list(day_events)
+            self.run_day([e for e in day_events if e[0].qty])
+            for event in day_events:  # value-only rows close the day
+                if not event[0].qty and event[0].product_id not in self.result.blocked:
+                    self.run_value(event)
         self.cascade()
         self.finish()
         return self.result
@@ -306,6 +467,9 @@ class _Replay:
         for layer in self.layers:
             if self.is_excluded(layer.product_id, month_of(layer.acc)):
                 result.values.pop(layer.id, None)
+        result.inserts = [
+            row for row in result.inserts
+            if not self.is_excluded(row.product_id, month_of(row.acc))]
         result.queue = [
             lot for key in sorted(self.queues) if key[0] not in result.blocked
             for _, lot in self.queues[key]]
@@ -315,6 +479,8 @@ class _Replay:
                 delta = moves[(layer.product_id, layer.wh_id, month_of(layer.acc))]
                 delta[0] += layer.qty
                 delta[1] += result.values[layer.id]
+        for row in result.inserts:
+            moves[(row.product_id, row.wh_id, month_of(row.acc))][1] += row.value
         running = {}
         for product_id, wh_id, month in sorted(moves):
             qty, value = running.get((product_id, wh_id), (ZERO, ZERO))
@@ -331,4 +497,4 @@ def replay(layers, lc_lines=None, until=None, decisions=None):
         raise ValueError("layers before the cut-off: %s" % early[:10])
     if until is not None:
         layers = [layer for layer in layers if layer.acc < until]
-    return _Replay(layers).run()
+    return _Replay(layers, lc_lines or {}, decisions or {}).run()
