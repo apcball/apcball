@@ -34,6 +34,22 @@ class TestTransfer(unittest.TestCase):
                     L(3, 1, 5, "04-02", hour=2)])
         self.assertEqual((r.values[2], r.issues), (D("-5.00"), []))
 
+    def test_same_day_transfer_and_its_return_without_stock_cancel_out(self):
+        # production data (RM02/TFPD21/26/04/00001 and its return)
+        layers = [T(1, -1, "04-05", 1, 50), T(2, 1, "04-05", 2, 50),
+                  T(3, -1, "04-05", 2, 60), T(4, 1, "04-05", 1, 60)]
+        r = replay(layers)
+        self.assertEqual((r.blocked, r.queue), ({}, []))
+        self.assertEqual([r.values[i] for i in (1, 2, 3, 4)],
+                         [D("-999.00"), D("999.00"), D("-999.00"), D("999.00")])
+        self.assertEqual({i.code for i in r.issues}, {"transfer_without_stock"})
+        self.assertEqual(check(layers, r), [])
+
+    def test_one_way_transfer_without_stock_is_still_a_shortage(self):
+        r = replay([T(1, -1, "04-05", 1, 50), T(2, 1, "04-05", 2, 50)])
+        self.assertEqual(r.blocked, {1: "2026-04"})
+        self.assertEqual([i.code for i in r.issues], ["shortage"])
+
     def test_unequal_quantities_block_product(self):
         r = replay([L(1, 10, 100, "04-01"), T(2, -4, "04-02", 1, 50),
                     T(3, 3, "04-02", 2, 50)])

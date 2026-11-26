@@ -129,7 +129,7 @@ class _Replay:
             self.fill(layer, pieces)
 
     def run_in_place(self, event):
-        """A move inside one warehouse with nothing there: keep one value for it."""
+        """Price a transfer that moved no available stock at its stored value."""
         outs = sorted((l for l in event if l.qty < 0), key=lambda l: l.id)
         ins = [l for l in event if l.qty > 0]
         for layer in ins:
@@ -430,14 +430,24 @@ class _Replay:
                 return event
         return None
 
-    def stays_in_its_warehouse(self, event):
-        """A transfer whose legs net to zero in every warehouse it touches."""
-        if event[0].kind != "transfer" or any(l.frozen for l in event):
-            return False
-        net = defaultdict(Decimal)
-        for layer in event:
-            net[layer.wh_id] += layer.qty
-        return all(abs(qty) <= QTY_EPS for qty in net.values())
+    def cancelling_transfers(self, pending):
+        """Waiting transfers of one product that net to zero in every warehouse.
+
+        A move inside a warehouse, or a transfer returned the same day: no
+        warehouse ends up negative although none holds the stock to move.
+        """
+        by_product = defaultdict(list)
+        for event in pending:
+            if event[0].kind == "transfer" and not any(l.frozen for l in event):
+                by_product[event[0].product_id].append(event)
+        for events in by_product.values():
+            net = defaultdict(Decimal)
+            for event in events:
+                for layer in event:
+                    net[layer.wh_id] += layer.qty
+            if all(abs(qty) <= QTY_EPS for qty in net.values()):
+                return events
+        return []
 
     def unstick(self, pending):
         """Nothing in the day can run: block the product that lacks stock.
@@ -449,9 +459,10 @@ class _Replay:
         if not short:
             self.execute(pending[0])  # circular dependency: price it as it is
             return
-        still = next((e for e in pending if self.stays_in_its_warehouse(e)), None)
-        if still:
-            self.run_in_place(still)
+        cancelling = self.cancelling_transfers(pending)
+        if cancelling:
+            for event in cancelling:
+                self.run_in_place(event)
             return
         circle = self.return_feeding_its_origin(pending, short)
         if circle:
