@@ -2,6 +2,7 @@ import unittest
 
 from fifo_replay.engine import replay
 from fifo_replay.tests.helpers import D, L, LC, T
+from fifo_replay.verify import check
 
 
 def codes(result):
@@ -41,11 +42,30 @@ class TestValueOnly(unittest.TestCase):
                    {(9, 1): D(50)})
         self.assertEqual((r.values[3], codes(r)), (D("50.00"), []))
 
-    def test_lc_dated_before_its_receipt_day_is_kept(self):
-        r = replay([LC(3, 50, "04-01"), L(1, 10, 100, "04-02")], {(9, 1): D(50)})
-        self.assertEqual(r.values[3], D("50.00"))
+    def test_lc_dated_before_its_receipt_day_joins_the_lot_when_it_arrives(self):
+        layers = [LC(3, 50, "04-01"), L(1, 10, 100, "04-02"), L(2, -10, 0, "04-03")]
+        r = replay(layers, {(9, 1): D(50)})
+        self.assertEqual((r.values[3], r.values[2]), (D("50.00"), D("-150.00")))
         self.assertEqual(codes(r), ["value_before_receipt"])
-        self.assertEqual(r.unplaced, {(1, 1): D("50.00")})
+        self.assertEqual((r.unplaced, check(layers, r)), ({}, []))
+
+    def test_lc_booked_a_month_before_its_receipt_balances_in_both_months(self):
+        layers = [LC(3, 50, "04-20"), L(1, 10, 100, "05-02"), L(2, -10, 0, "05-03")]
+        r = replay(layers, {(9, 1): D(50)})
+        self.assertEqual(r.values[2], D("-150.00"))
+        self.assertEqual(r.closing[("2026-04", 1, 1)], (D(0), D("50.00")))
+        self.assertEqual(r.adjustments, {("2026-04", 1, 1): D("-50.00"),
+                                         ("2026-05", 1, 1): D("50.00")})
+        self.assertEqual(check(layers, r), [])
+
+    def test_price_diff_dated_before_its_receipt_waits_too(self):
+        layers = [L(3, 0, -30, "04-20", kind="price_diff", wh=None, move=1,
+                    parent_id=1, frozen=True),
+                  L(1, 10, 100, "05-02")]
+        r = replay(layers)
+        self.assertEqual(r.queue[0].value, D("70.00"))
+        self.assertEqual(r.adjustments, {("2026-05", 1, 1): D("-30.00")})
+        self.assertEqual(check(layers, r), [])
 
     def test_lc_without_adjustment_line_keeps_value(self):
         r = replay([L(1, 10, 100, "04-01"), LC(3, 7, "04-02")])

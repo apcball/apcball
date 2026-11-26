@@ -6,7 +6,6 @@ database.
 from bisect import insort
 from collections import defaultdict
 from decimal import Decimal
-from itertools import groupby
 
 from fifo_replay.model import (
     CENT, CUTOFF, QTY_EPS, Insert, Issue, Lot, Result, bangkok_day, money, month_of)
@@ -56,6 +55,7 @@ class _Replay:
         # (product, wh) -> [(order key, Lot)], kept oldest first
         self.queues = defaultdict(list)
         self.result = Result()
+        self.month = None  # month of the day being replayed
         self.deliveries = defaultdict(list)  # move_id -> issuing layers
         self.components = defaultdict(list)  # mo_key -> consume layers, corrections
         self.outputs = defaultdict(list)  # mo_key -> produce layers, by id
@@ -237,10 +237,20 @@ class _Replay:
                 if key is None or key in lot.lineage)
         return [lot for _, lot in sorted(found, key=lambda item: item[0])]
 
-    def adjust(self, layer, wh_id, amount):
+    def adjust(self, layer, wh_id, amount, month=None):
         """Record that the queue holds ``amount`` more than the book."""
-        key = (month_of(layer.acc), layer.product_id, wh_id)
+        key = (month or month_of(layer.acc), layer.product_id, wh_id)
         self.result.adjustments[key] = self.result.adjustments.get(key, ZERO) + amount
+
+    def delivered(self, layer, wh_id, amount):
+        """Book against queue when value reaches the lots of ``wh_id`` today."""
+        if layer.wh_id is None:  # never in a warehouse's book
+            key = (layer.product_id, wh_id)
+            self.result.nowh_value[key] = self.result.nowh_value.get(key, ZERO) + amount
+            self.adjust(layer, wh_id, amount, self.month)
+        elif month_of(layer.acc) != self.month:  # booked before the stock arrived
+            self.adjust(layer, wh_id, -amount)
+            self.adjust(layer, wh_id, amount, self.month)
 
     def unplaced(self, layer):
         """The layer keeps its value but no lot can carry it."""
@@ -266,14 +276,14 @@ class _Replay:
             return layer.move_id, self.receipts.get(layer.move_id, [])
         return None
 
-    def too_early(self, layer, targets):
-        """Report and keep a value row whose target is absent or dated later."""
-        if targets and min(bangkok_day(t.acc) for t in targets) <= bangkok_day(layer.acc):
-            return False
-        if targets:
-            self.report(layer, "value_before_receipt")
-        self.unplaced(layer)
-        return True
+    def arrival_day(self, layer):
+        """Day the target of a value row arrives, or None when it needs none."""
+        if layer.kind == "vacuum" and not layer.frozen:
+            return None
+        target = self.target_of(layer)
+        if not target or not target[1]:
+            return None
+        return min(bangkok_day(t.acc) for t in target[1])
 
     def keep_value(self, layer):
         """Keep a row's value and carry it on the open lots it belongs to."""
@@ -283,7 +293,8 @@ class _Replay:
             lots = self.open_lots(layer.product_id, wh_id=layer.wh_id)[:1]
         else:
             key, targets = target
-            if self.too_early(layer, targets):
+            if not targets:  # the target is not part of this replay
+                self.unplaced(layer)
                 return
             lots = self.open_lots(layer.product_id, key, layer.wh_id)
         if not lots:
@@ -291,10 +302,7 @@ class _Replay:
             self.unplaced(layer)
             return
         for lot, part in self.add_to_lots(lots, layer.value):
-            if layer.wh_id is None:
-                nowh = (layer.product_id, lot.wh_id)
-                self.result.nowh_value[nowh] = self.result.nowh_value.get(nowh, ZERO) + part
-                self.adjust(layer, lot.wh_id, part)
+            self.delivered(layer, lot.wh_id, part)
 
     def run_landed_cost(self, rows):
         """Re-price one landed cost on the share of its target still in stock."""
@@ -306,10 +314,10 @@ class _Replay:
                 self.keep_value(row)
             return
         targets = self.receipts.get(first.move_id, [])
-        if not targets or min(bangkok_day(t.acc) for t in targets) > bangkok_day(first.acc):
+        if not targets:
             for row in rows:
                 self.result.values[row.id] = row.value
-                self.too_early(row, targets)
+                self.unplaced(row)
             return
         stock = defaultdict(list)  # wh -> lots of the target still open
         for lot in self.open_lots(first.product_id, first.move_id):
@@ -337,6 +345,7 @@ class _Replay:
                     share, min(row.id for row in rows)))
             if wh in stock:
                 list(self.add_to_lots(stock[wh], share))
+                self.delivered(first, wh, share)
         dropped = total - sum(shares.values(), ZERO)
         if dropped > CENT:
             self.report(first, "lc_consumed", str(dropped))
@@ -494,11 +503,25 @@ class _Replay:
 
     def run(self):
         events = _group_events(self.layers)
-        for _, day_events in groupby(events, key=lambda e: bangkok_day(e[0].acc)):
-            day_events = list(day_events)
+        later = defaultdict(list)  # arrival day -> value rows waiting for their stock
+        days = defaultdict(list)
+        for event in events:
+            days[bangkok_day(event[0].acc)].append(event)
+        for day in sorted(days):
+            day_events = days[day]
+            self.month = month_of(day_events[0][0].acc)
             self.run_day([e for e in day_events if e[0].qty])
-            for event in day_events:  # value-only rows close the day
-                if not event[0].qty and event[0].product_id not in self.result.blocked:
+            values = []
+            for event in day_events:
+                if not event[0].qty:
+                    arrival = self.arrival_day(event[0])
+                    if arrival and arrival > day:
+                        self.report(event[0], "value_before_receipt")
+                        later[arrival].append(event)
+                    else:
+                        values.append(event)
+            for event in later.pop(day, []) + values:  # value-only rows close the day
+                if event[0].product_id not in self.result.blocked:
                     self.run_value(event)
         self.cascade()
         self.finish()
