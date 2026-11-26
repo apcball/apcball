@@ -29,6 +29,7 @@ class Layer:
     mo_key: str | None = None  # "mo:<id>" / "ub:<id>"
     frozen: bool = False  # has a journal entry or is locked
     ref: str = ""
+    src_usage: str = ""  # usage of the move source location
 
 
 @dataclass

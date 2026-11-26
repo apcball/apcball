@@ -69,6 +69,15 @@ SELECT 'warehouse', id, code FROM stock_warehouse
 """)
 
 
+def precutoff_products():
+    """Products that still hold an open queue from before the cut-off."""
+    return """COPY (
+SELECT DISTINCT product_id FROM stock_valuation_layer
+ WHERE COALESCE(accounting_date, create_date) < %s AND remaining_qty <> 0
+) TO STDOUT;
+""" % CUTOFF_SQL
+
+
 # -- writing ----------------------------------------------------------------
 
 _RUN_NAME = re.compile(r"[A-Za-z0-9_-]+")

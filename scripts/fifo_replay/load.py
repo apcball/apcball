@@ -78,6 +78,7 @@ def load_layers(csv_path):
             mo_key=mo_key,
             frozen=bool(row["account_move_id"]) or row["locked"] == "t",
             ref=row["ref"],
+            src_usage=row["src_usage"],
         ))
     return layers
 

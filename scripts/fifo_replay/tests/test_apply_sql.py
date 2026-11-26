@@ -33,6 +33,8 @@ CREATE TABLE stock_move (
 CREATE TABLE stock_location (id int PRIMARY KEY, usage text, warehouse_id int);
 CREATE TABLE stock_warehouse (id int PRIMARY KEY, lot_stock_id int, code text);
 CREATE TABLE stock_landed_cost (id int PRIMARY KEY, state text);
+CREATE TABLE product_product (id int PRIMARY KEY, default_code text);
+INSERT INTO product_product VALUES (1, 'RAW'), (2, 'FG');
 CREATE TABLE stock_valuation_adjustment_lines (
     cost_id int, move_id int, additional_landed_cost numeric);
 INSERT INTO stock_location VALUES
