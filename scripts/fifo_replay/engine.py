@@ -6,8 +6,10 @@ database.
 from bisect import insort
 from collections import defaultdict
 from decimal import Decimal
+from itertools import groupby
 
-from fifo_replay.model import CUTOFF, QTY_EPS, Issue, Lot, Result, money, month_of
+from fifo_replay.model import (
+    CUTOFF, QTY_EPS, Issue, Lot, Result, bangkok_day, money, month_of)
 
 ZERO = Decimal(0)
 
@@ -123,19 +125,67 @@ class _Replay:
         blocked = self.result.blocked.get(product_id)
         return blocked is not None and month >= blocked
 
+    # -- readiness ---------------------------------------------------------
+
+    def available(self, product_id, wh_id):
+        return sum((lot.qty for _, lot in self.queues[(product_id, wh_id)]), ZERO)
+
+    def shortfall(self, event):
+        """(layer, needed, available) when a queue cannot serve the event."""
+        needed = {}
+        for layer in event:
+            if layer.qty < 0:
+                key = (layer.product_id, layer.wh_id)
+                first, total = needed.get(key, (layer, ZERO))
+                needed[key] = (first, total - layer.qty)
+        if event[0].kind == "transfer" and abs(sum(l.qty for l in event)) > QTY_EPS:
+            return None  # unbalanced: let it run so that it is reported
+        for key, (layer, total) in needed.items():
+            have = self.available(*key)
+            if total > have + QTY_EPS:
+                return layer, total, have
+        return None
+
+    def execute(self, event):
+        first = event[0]
+        if first.kind == "transfer":
+            self.run_transfer(event)
+        elif first.qty > 0:
+            self.run_root(first)
+        else:
+            self.run_out(first)
+
+    def unstick(self, pending):
+        """Nothing in the day can run: block the product that lacks stock."""
+        for event in pending:
+            short = self.shortfall(event)
+            if short:
+                layer, needed, have = short
+                self.block(layer, "shortage", "need %s, available %s, %s"
+                           % (needed, have, layer.ref))
+                return
+        raise RuntimeError("no progress at layer %s" % pending[0][0].id)
+
     # -- driver -----------------------------------------------------------
 
+    def run_day(self, pending):
+        while pending:
+            waiting = []
+            for event in pending:
+                if event[0].product_id in self.result.blocked:
+                    continue
+                if self.shortfall(event):
+                    waiting.append(event)
+                else:
+                    self.execute(event)
+            if len(waiting) == len(pending):
+                self.unstick(waiting)
+            pending = waiting
+
     def run(self):
-        for event in _group_events(self.layers):
-            first = event[0]
-            if first.product_id in self.result.blocked:
-                continue
-            if first.kind == "transfer":
-                self.run_transfer(event)
-            elif first.qty > 0:
-                self.run_root(first)
-            else:
-                self.run_out(first)
+        events = _group_events(self.layers)
+        for _, day_events in groupby(events, key=lambda e: bangkok_day(e[0].acc)):
+            self.run_day(list(day_events))
         self.finish()
         return self.result
 
