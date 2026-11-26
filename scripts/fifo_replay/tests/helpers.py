@@ -31,3 +31,13 @@ def L(id, qty, value, day, kind=None, wh=1, product=1, move=_DEFAULT_MOVE, hour=
 def T(id, qty, day, wh, move, **kw):
     """Transfer leg carrying a deliberately wrong stored value."""
     return L(id, qty, 999 if qty > 0 else -1, day, kind="transfer", wh=wh, move=move, **kw)
+
+
+def C(id, qty, value, day, product, mo="mo:1", **kw):
+    """Component consumption; ``value`` is negative."""
+    return L(id, qty, value, day, kind="consume", product=product, mo_key=mo, **kw)
+
+
+def P(id, qty, value, day, product, mo="mo:1", **kw):
+    """Manufacturing (or unbuild) output."""
+    return L(id, qty, value, day, kind="produce", product=product, mo_key=mo, **kw)

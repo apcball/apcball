@@ -38,6 +38,18 @@ class _Replay:
         # (product, wh) -> [(order key, Lot)], kept oldest first
         self.queues = defaultdict(list)
         self.result = Result()
+        self.deliveries = defaultdict(list)  # move_id -> out layers
+        self.components = defaultdict(list)  # mo_key -> consume layers
+        self.outputs = defaultdict(list)  # mo_key -> produce layers, by id
+        for layer in self.layers:
+            if layer.kind == "out":
+                self.deliveries[layer.move_id].append(layer)
+            elif layer.kind == "consume":
+                self.components[layer.mo_key].append(layer)
+            elif layer.kind == "produce":
+                self.outputs[layer.mo_key].append(layer)
+        for outputs in self.outputs.values():
+            outputs.sort(key=lambda l: l.id)
 
     # -- queue ------------------------------------------------------------
 
@@ -114,10 +126,63 @@ class _Replay:
         self.result.values[layer.id] = value
         self.add_lot(layer, layer.qty, value, root_id, lineage)
 
+    def run_return(self, layer):
+        origins = self.deliveries.get(layer.origin_move_id, [])
+        value = layer.value
+        if origins:
+            if all(o.id in self.result.values for o in origins):
+                cost = sum((abs(self.result.values[o.id]) for o in origins), ZERO)
+                value = money(layer.qty * cost / sum(abs(o.qty) for o in origins))
+            else:
+                self.report(layer, "return_before_origin",
+                            "origin move %s" % layer.origin_move_id)
+        self.result.values[layer.id] = value
+        self.add_lot(layer, layer.qty, value, layer.id, {_lkey(layer)})
+
+    def component_blocked(self, layer):
+        """A component of this output is blocked in the output's month or before."""
+        month = month_of(layer.acc)
+        return any(self.is_excluded(c.product_id, month)
+                   for c in self.components.get(layer.mo_key, []))
+
+    def run_produce(self, layer):
+        components = self.components.get(layer.mo_key, [])
+        if self.component_blocked(layer):
+            self.block(layer, "blocked_component", layer.mo_key)
+            return
+        day = bangkok_day(layer.acc)
+        late = [c.id for c in components if bangkok_day(c.acc) > day]
+        if late:
+            self.block(layer, "late_component", "%s layers %s" % (layer.mo_key, late[:5]))
+            return
+        if any(c.id not in self.result.values for c in components):
+            self.block(layer, "unresolved_component", layer.mo_key)
+            return
+        value = layer.value + self.share_of_delta(layer, components)
+        if value < 0:
+            self.block(layer, "negative_cost", "%s value %s" % (layer.mo_key, value))
+            return
+        self.result.values[layer.id] = value
+        self.add_lot(layer, layer.qty, value, layer.id, {_lkey(layer)})
+
+    def share_of_delta(self, layer, components):
+        """Part of the change in component cost that this output carries."""
+        delta = sum((c.value - self.result.values[c.id] for c in components), ZERO)
+        outputs = self.outputs[layer.mo_key]
+        weights = [o.value for o in outputs]
+        if not sum(weights):
+            weights = [o.qty for o in outputs]
+        parts = [money(delta * w / sum(weights)) for w in weights]
+        parts[-1] = delta - sum(parts[:-1], ZERO)
+        return parts[outputs.index(layer)]
+
+    def report(self, layer, code, detail=""):
+        self.result.issues.append(Issue(
+            code, layer.product_id, month_of(layer.acc), layer.id, layer.wh_id, detail))
+
     def block(self, layer, code, detail=""):
         month = month_of(layer.acc)
-        self.result.issues.append(Issue(
-            code, layer.product_id, month, layer.id, layer.wh_id, detail))
+        self.report(layer, code, detail)
         current = self.result.blocked.get(layer.product_id)
         self.result.blocked[layer.product_id] = min(current or month, month)
 
@@ -132,6 +197,8 @@ class _Replay:
 
     def shortfall(self, event):
         """(layer, needed, available) when a queue cannot serve the event."""
+        if any(layer.frozen for layer in event):
+            return None  # let it run so that it is reported
         needed = {}
         for layer in event:
             if layer.qty < 0:
@@ -146,48 +213,93 @@ class _Replay:
                 return layer, total, have
         return None
 
+    def waits(self, event):
+        """True while a cost this event is derived from is still to be computed."""
+        layer = event[0]
+        day = bangkok_day(layer.acc)
+        if layer.kind == "return_in":
+            sources = self.deliveries.get(layer.origin_move_id, [])
+        elif layer.kind == "produce":
+            if self.component_blocked(layer):
+                return False
+            sources = self.components.get(layer.mo_key, [])
+        else:
+            return False
+        if any(bangkok_day(c.acc) > day for c in sources):
+            return False
+        return any(c.id not in self.result.values
+                   and c.product_id not in self.result.blocked for c in sources)
+
     def execute(self, event):
         first = event[0]
-        if first.kind == "transfer":
+        frozen = next((layer for layer in event if layer.frozen), None)
+        if frozen:
+            self.block(frozen, "frozen_qty_layer")
+        elif first.kind == "transfer":
             self.run_transfer(event)
-        elif first.qty > 0:
-            self.run_root(first)
-        else:
+        elif first.qty < 0:
             self.run_out(first)
+        elif first.kind == "return_in":
+            self.run_return(first)
+        elif first.kind == "produce":
+            self.run_produce(first)
+        else:
+            self.run_root(first)
 
     def unstick(self, pending):
-        """Nothing in the day can run: block the product that lacks stock."""
-        for event in pending:
-            short = self.shortfall(event)
-            if short:
-                layer, needed, have = short
-                self.block(layer, "shortage", "need %s, available %s, %s"
-                           % (needed, have, layer.ref))
-                return
-        raise RuntimeError("no progress at layer %s" % pending[0][0].id)
+        """Nothing in the day can run: block the product that lacks stock.
+
+        A product with a return or output still waiting may be short only
+        because of that wait, so other short products are blamed first.
+        """
+        short = [s for s in (self.shortfall(event) for event in pending) if s]
+        if not short:
+            self.execute(pending[0])  # circular dependency: price it as it is
+            return
+        waiting = {e[0].product_id for e in pending if self.waits(e)}
+        layer, needed, have = next(
+            (s for s in short if s[0].product_id not in waiting), short[0])
+        self.block(layer, "shortage", "need %s, available %s, %s"
+                   % (needed, have, layer.ref))
 
     # -- driver -----------------------------------------------------------
 
     def run_day(self, pending):
         while pending:
-            waiting = []
+            stalled = []
             for event in pending:
                 if event[0].product_id in self.result.blocked:
                     continue
-                if self.shortfall(event):
-                    waiting.append(event)
+                if self.waits(event) or self.shortfall(event):
+                    stalled.append(event)
                 else:
                     self.execute(event)
-            if len(waiting) == len(pending):
-                self.unstick(waiting)
-            pending = waiting
+            if len(stalled) == len(pending):
+                self.unstick(stalled)
+                if stalled[0][0].id in self.result.values:
+                    stalled = stalled[1:]  # the forced event is done
+            pending = stalled
 
     def run(self):
         events = _group_events(self.layers)
         for _, day_events in groupby(events, key=lambda e: bangkok_day(e[0].acc)):
             self.run_day(list(day_events))
+        self.cascade()
         self.finish()
         return self.result
+
+    def cascade(self):
+        """Block outputs whose component was blocked after they were priced."""
+        changed = True
+        while changed:
+            changed = False
+            for outputs in self.outputs.values():
+                for layer in outputs:
+                    month = month_of(layer.acc)
+                    if (not self.is_excluded(layer.product_id, month)
+                            and self.component_blocked(layer)):
+                        self.block(layer, "blocked_component", layer.mo_key)
+                        changed = True
 
     def finish(self):
         result = self.result
