@@ -84,8 +84,9 @@ def load_layers(csv_path):
 
 
 def load_lc_lines(csv_path):
+    """{(landed cost, move): amount}; a line without an amount counts as absent."""
     return {(int(r["cost_id"]), int(r["move_id"])): Decimal(r["total"])
-            for r in _read(csv_path)}
+            for r in _read(csv_path) if r["total"]}
 
 
 def load_decisions(csv_path):

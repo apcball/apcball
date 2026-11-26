@@ -96,6 +96,9 @@ class TestLoad(unittest.TestCase):
     def test_load_lc_lines_and_decisions(self):
         self.assertEqual(load_lc_lines(write("cost_id,move_id,total\n9,1,12.5\n")),
                          {(9, 1): D("12.5")})
+        # production holds adjustment lines whose amount is NULL
+        self.assertEqual(load_lc_lines(write("cost_id,move_id,total\n276,310240,\n9,1,3\n")),
+                         {(9, 1): D("3")})
         self.assertEqual(load_decisions(None), {})
         self.assertEqual(load_decisions(write("layer_id,decision\n3,zero\n")), {3: "zero"})
         with self.assertRaises(ValueError):
