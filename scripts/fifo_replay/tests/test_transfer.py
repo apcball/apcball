@@ -2,6 +2,7 @@ import unittest
 
 from fifo_replay.engine import replay
 from fifo_replay.tests.helpers import D, L, T
+from fifo_replay.verify import check
 
 
 class TestTransfer(unittest.TestCase):
@@ -16,6 +17,22 @@ class TestTransfer(unittest.TestCase):
         self.assertEqual((r.values[4], r.values[5]), (D("20.00"), D("100.00")))
         self.assertEqual({l.layer_id: l.root_id for l in r.queue}, {4: 1, 5: 2})
         self.assertIn(50, r.queue[0].lineage)
+
+    def test_move_inside_one_warehouse_without_stock_is_not_a_shortage(self):
+        # production data (FG30/INT/26/04/00138): both legs in the same warehouse
+        # while it holds none of the product; its stock does not go negative
+        layers = [T(1, 1, "04-02", 8, 50), T(2, -1, "04-02", 8, 50)]
+        r = replay(layers)
+        self.assertEqual(r.blocked, {})
+        self.assertEqual((r.values[1], r.values[2]), (D("999.00"), D("-999.00")))
+        self.assertEqual(r.queue, [])
+        self.assertEqual([i.code for i in r.issues], ["transfer_without_stock"])
+        self.assertEqual(check(layers, r), [])
+
+    def test_move_inside_one_warehouse_waits_for_same_day_stock(self):
+        r = replay([T(1, 1, "04-02", 1, 50, hour=1), T(2, -1, "04-02", 1, 50, hour=1),
+                    L(3, 1, 5, "04-02", hour=2)])
+        self.assertEqual((r.values[2], r.issues), (D("-5.00"), []))
 
     def test_unequal_quantities_block_product(self):
         r = replay([L(1, 10, 100, "04-01"), T(2, -4, "04-02", 1, 50),

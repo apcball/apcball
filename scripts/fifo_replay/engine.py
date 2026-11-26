@@ -128,6 +128,16 @@ class _Replay:
         for layer in ins:
             self.fill(layer, pieces)
 
+    def run_in_place(self, event):
+        """A move inside one warehouse with nothing there: keep one value for it."""
+        outs = sorted((l for l in event if l.qty < 0), key=lambda l: l.id)
+        ins = [l for l in event if l.qty > 0]
+        for layer in ins:
+            self.result.values[layer.id] = layer.value
+        parts = _split(-sum((l.value for l in ins), ZERO), [l.qty for l in outs])
+        self.result.values.update((l.id, part) for l, part in zip(outs, parts))
+        self.report(outs[0], "transfer_without_stock", "move %s" % outs[0].move_id)
+
     def fill(self, layer, pieces):
         """Give an incoming transfer leg the next pieces of the outgoing legs."""
         need = layer.qty
@@ -420,6 +430,15 @@ class _Replay:
                 return event
         return None
 
+    def stays_in_its_warehouse(self, event):
+        """A transfer whose legs net to zero in every warehouse it touches."""
+        if event[0].kind != "transfer" or any(l.frozen for l in event):
+            return False
+        net = defaultdict(Decimal)
+        for layer in event:
+            net[layer.wh_id] += layer.qty
+        return all(abs(qty) <= QTY_EPS for qty in net.values())
+
     def unstick(self, pending):
         """Nothing in the day can run: block the product that lacks stock.
 
@@ -429,6 +448,10 @@ class _Replay:
         short = [s for s in (self.shortfall(event) for event in pending) if s]
         if not short:
             self.execute(pending[0])  # circular dependency: price it as it is
+            return
+        still = next((e for e in pending if self.stays_in_its_warehouse(e)), None)
+        if still:
+            self.run_in_place(still)
             return
         circle = self.return_feeding_its_origin(pending, short)
         if circle:
