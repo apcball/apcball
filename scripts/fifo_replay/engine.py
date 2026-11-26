@@ -409,6 +409,17 @@ class _Replay:
         else:
             self.run_root(first)
 
+    def return_feeding_its_origin(self, pending, short):
+        """A waiting return whose own origin is short of the returned stock."""
+        lacking = {(layer.id, layer.product_id, layer.wh_id) for layer, _, _ in short}
+        for event in pending:
+            layer = event[0]
+            if layer.kind == "return_in" and any(
+                    (o.id, layer.product_id, layer.wh_id) in lacking
+                    for o in self.deliveries.get(layer.origin_move_id, [])):
+                return event
+        return None
+
     def unstick(self, pending):
         """Nothing in the day can run: block the product that lacks stock.
 
@@ -418,6 +429,10 @@ class _Replay:
         short = [s for s in (self.shortfall(event) for event in pending) if s]
         if not short:
             self.execute(pending[0])  # circular dependency: price it as it is
+            return
+        circle = self.return_feeding_its_origin(pending, short)
+        if circle:
+            self.execute(circle)
             return
         waiting = {e[0].product_id for e in pending if self.waits(e)}
         layer, needed, have = next(
@@ -439,8 +454,8 @@ class _Replay:
                     self.execute(event)
             if len(stalled) == len(pending):
                 self.unstick(stalled)
-                if stalled[0][0].id in self.result.values:
-                    stalled = stalled[1:]  # the forced event is done
+                # an event that was forced through is done
+                stalled = [e for e in stalled if e[0].id not in self.result.values]
             pending = stalled
 
     def run(self):

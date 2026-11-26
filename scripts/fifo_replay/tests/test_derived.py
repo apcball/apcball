@@ -33,6 +33,19 @@ class TestDerived(unittest.TestCase):
                     L(2, -4, 0, "04-02", move=20, hour=2)])
         self.assertEqual((r.values[3], codes(r)), (D("10.00"), []))
 
+    def test_return_that_supplies_its_own_origin_is_not_a_shortage(self):
+        # production data (ST01/ADJ/0001): the receipt is entered as the return of
+        # a move that is dated a minute later and issues exactly that stock
+        layers = [L(8, -5, 0, "04-01", product=2, hour=0),
+                  L(1, 195, 100, "04-01", kind="return_in", move=2000,
+                    origin_move_id=1000, hour=1),
+                  L(2, -195, 0, "04-01", move=1000, hour=2)]
+        r = replay(layers)
+        self.assertEqual(r.blocked, {2: "2026-04"})
+        self.assertEqual((r.values[1], r.values[2]), (D("100.00"), D("-100.00")))
+        self.assertEqual(r.queue, [])
+        self.assertIn("return_before_origin", codes(r))
+
     def test_produce_adds_component_delta_and_keeps_overhead(self):
         r = replay([L(1, 2, 30, "04-01"), C(2, -2, -20, "04-02", product=1),
                     P(3, 1, 25, "04-02", product=2)])
