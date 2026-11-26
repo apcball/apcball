@@ -1,5 +1,9 @@
-"""SQL text: extraction and the Phase 0 checks (apply/rollback live below)."""
+"""SQL text: extraction, fingerprint, apply / cutover / rollback, Phase 0 checks."""
 import re
+from collections import defaultdict
+from decimal import Decimal
+
+from fifo_replay.model import month_of
 
 CUTOFF_SQL = "'2026-03-30 17:00:00'"
 _TIMESTAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
@@ -63,6 +67,367 @@ SELECT 'product' AS kind, id, COALESCE(default_code, '') AS code FROM product_pr
 UNION ALL
 SELECT 'warehouse', id, code FROM stock_warehouse
 """)
+
+
+# -- writing ----------------------------------------------------------------
+
+_RUN_NAME = re.compile(r"[A-Za-z0-9_-]+")
+_MONTH_NAME = re.compile(r"\d{4}-\d\d")
+_FINGERPRINT = re.compile(r"[0-9a-f]{32}")
+
+_FINGERPRINT_QUERY = """SELECT md5(COALESCE(string_agg(concat_ws('|',
+    id, COALESCE(quantity::text, ''), COALESCE(value::text, ''),
+    COALESCE(accounting_date::text, ''), COALESCE(stock_move_id::text, ''),
+    COALESCE(warehouse_id::text, ''), COALESCE(stock_valuation_layer_id::text, '')),
+    ';' ORDER BY id), ''))
+  FROM stock_valuation_layer
+ WHERE COALESCE(accounting_date, create_date) < %s"""
+
+_TABLES = """
+CREATE TABLE IF NOT EXISTS fifo_replay_run (
+    seq serial, name text PRIMARY KEY, kind text, month text,
+    created timestamp DEFAULT (now() AT TIME ZONE 'utc'), rolled_back timestamp);
+CREATE TABLE IF NOT EXISTS fifo_replay_orig (
+    layer_id int PRIMARY KEY, value numeric, unit_cost numeric, remaining_qty numeric,
+    remaining_value numeric, origin_remaining_qty numeric,
+    origin_remaining_value numeric, origin_valuation_layer_id int);
+CREATE TABLE IF NOT EXISTS fifo_replay_backup (
+    id serial PRIMARY KEY, run_name text, layer_id int, action text, row_data jsonb);
+CREATE TABLE IF NOT EXISTS fifo_replay_insert (
+    layer_id int PRIMARY KEY, run_name text, month text, product_id int);
+"""
+
+_BEGIN = """BEGIN;
+SET LOCAL lock_timeout = '30s';
+LOCK TABLE stock_valuation_layer IN SHARE ROW EXCLUSIVE MODE;
+"""
+
+
+def _name(run_name):
+    if not _RUN_NAME.fullmatch(run_name):
+        raise ValueError("run name may use letters, digits, _ and - only: %r" % run_name)
+    return run_name
+
+
+def _abort_if(condition, message):
+    return ("DO $fifo$ BEGIN IF %s THEN RAISE EXCEPTION '%s'; END IF; END $fifo$;\n"
+            % (condition, message))
+
+
+def fingerprint_sql(end_utc):
+    """Hash of everything that decides a replay up to ``end_utc``.
+
+    Queue columns and write_date are left out: the live engine changes them on
+    old receipts all the time.
+    """
+    return _FINGERPRINT_QUERY % _timestamp(end_utc)
+
+
+def _copy_in(table, rows):
+    lines = ["COPY %s FROM stdin;" % table]
+    lines.extend(
+        "\t".join("\\N" if cell is None else str(cell) for cell in row) for row in rows)
+    lines.append("\\.")
+    return "\n".join(lines) + "\n"
+
+
+def _refuse_undecided(result, wanted):
+    rows = [i.layer_id for i in result.issues
+            if i.code == "manual_undecided" and wanted(i.month)]
+    if rows:
+        raise ValueError("manual value rows without a decision: %s" % rows[:20])
+
+
+def _header(run_name, kind, month, fingerprint, end_utc):
+    if not _FINGERPRINT.fullmatch(fingerprint):
+        raise ValueError("not an md5 fingerprint: %r" % fingerprint)
+    if not _MONTH_NAME.fullmatch(month):
+        raise ValueError("month must be YYYY-MM: %r" % month)
+    return (
+        _BEGIN + _TABLES
+        + _abort_if("EXISTS (SELECT 1 FROM fifo_replay_run WHERE name = '%s')" % run_name,
+                    "run name %s is already used" % run_name)
+        + _abort_if("(%s) <> '%s'" % (fingerprint_sql(end_utc), fingerprint),
+                    "valuation layers changed since the dry run, run dry again")
+        + "INSERT INTO fifo_replay_run (name, kind, month) VALUES ('%s', '%s', '%s');\n"
+        % (run_name, kind, month)
+        + "CREATE TEMP TABLE fifo_totals ON COMMIT DROP AS\n"
+          "    SELECT sum(quantity) AS quantity FROM stock_valuation_layer;\n")
+
+
+def _keep_originals(source):
+    """Snapshot the first-ever state, and the current state for this run."""
+    return """INSERT INTO fifo_replay_orig
+SELECT l.id, l.value, l.unit_cost, l.remaining_qty, l.remaining_value,
+       l.origin_remaining_qty, l.origin_remaining_value, l.origin_valuation_layer_id
+  FROM stock_valuation_layer l
+ WHERE l.id IN (SELECT layer_id FROM %(source)s)
+   AND l.id NOT IN (SELECT layer_id FROM fifo_replay_insert)
+ON CONFLICT (layer_id) DO NOTHING;
+INSERT INTO fifo_replay_backup (run_name, layer_id, action, row_data)
+SELECT '%%(run)s', l.id, 'update', to_jsonb(l)
+  FROM stock_valuation_layer l
+ WHERE l.id IN (SELECT layer_id FROM %(source)s)
+   AND NOT EXISTS (SELECT 1 FROM fifo_replay_backup b
+                    WHERE b.run_name = '%%(run)s' AND b.layer_id = l.id
+                      AND b.action = 'update');
+""" % dict(source=source)
+
+
+def _update(source, assignments):
+    return """DO $fifo$
+DECLARE changed bigint;
+BEGIN
+    UPDATE stock_valuation_layer l SET %(assignments)s, write_date = now() AT TIME ZONE 'utc'
+      FROM %(source)s n WHERE n.layer_id = l.id;
+    GET DIAGNOSTICS changed = ROW_COUNT;
+    IF changed <> (SELECT count(*) FROM %(source)s) THEN
+        RAISE EXCEPTION 'updated %% rows of %(source)s, expected another number', changed;
+    END IF;
+END $fifo$;
+""" % dict(source=source, assignments=assignments)
+
+
+def _write_values(run_name, months, result, layers):
+    """Values of the layers in ``months`` plus their landed-cost inserts."""
+    targets = sorted(
+        (layer.id, result.values[layer.id]) for layer in layers
+        if month_of(layer.acc) in months and layer.id in result.values
+        and not layer.frozen)
+    script = ["CREATE TEMP TABLE fifo_value (layer_id int PRIMARY KEY, value numeric)"
+              " ON COMMIT DROP;\n",
+              _copy_in("fifo_value", targets),
+              _abort_if(
+                  "EXISTS (SELECT 1 FROM stock_valuation_layer l JOIN fifo_value n"
+                  " ON n.layer_id = l.id WHERE l.account_move_id IS NOT NULL"
+                  " OR l.locked IS TRUE)",
+                  "a target layer is locked or has a journal entry"),
+              _keep_originals("fifo_value") % dict(run=run_name),
+              _update("fifo_value",
+                      "value = n.value, unit_cost = CASE WHEN l.quantity <> 0"
+                      " THEN n.value / l.quantity ELSE l.unit_cost END")]
+    for month in sorted(months):
+        blocked = [str(int(product)) for product, since in sorted(result.blocked.items())
+                   if month >= since]
+        keep = " AND i.product_id NOT IN (%s)" % ", ".join(blocked) if blocked else ""
+        script.append("""INSERT INTO fifo_replay_backup (run_name, layer_id, action, row_data)
+SELECT '%(run)s', l.id, 'delete', to_jsonb(l) || jsonb_build_object('_insert', to_jsonb(i))
+  FROM fifo_replay_insert i JOIN stock_valuation_layer l ON l.id = i.layer_id
+ WHERE i.month = '%(month)s'%(keep)s;
+DELETE FROM stock_valuation_layer WHERE id IN (
+    SELECT layer_id FROM fifo_replay_backup
+     WHERE run_name = '%(run)s' AND action = 'delete');
+DELETE FROM fifo_replay_insert WHERE layer_id IN (
+    SELECT layer_id FROM fifo_replay_backup
+     WHERE run_name = '%(run)s' AND action = 'delete');
+""" % dict(run=run_name, month=month, keep=keep))
+    for row in result.inserts:
+        month = month_of(row.acc)
+        if month in months:
+            script.append(_insert_layer(run_name, month, row))
+    return "".join(script)
+
+
+def _insert_layer(run_name, month, row):
+    """Copy the parent landed-cost row into a quantity-0 row for another warehouse."""
+    values = dict(
+        run=run_name, month=month, parent=int(row.parent_id), wh=int(row.wh_id),
+        product=int(row.product_id), lc=int(row.lc_id), move=int(row.move_id),
+        value=Decimal(row.value), acc=row.acc.strftime("%Y-%m-%d %H:%M:%S.%f"))
+    return """WITH created AS (
+    INSERT INTO stock_valuation_layer
+    SELECT r.* FROM (
+        SELECT to_jsonb(p) || jsonb_build_object(
+            'id', nextval(pg_get_serial_sequence('stock_valuation_layer', 'id')),
+            'warehouse_id', %(wh)s,
+            'location_id', (SELECT lot_stock_id FROM stock_warehouse WHERE id = %(wh)s),
+            'quantity', 0, 'value', %(value)s, 'unit_cost', 0,
+            'remaining_qty', 0, 'remaining_value', 0,
+            'origin_remaining_qty', 0, 'origin_remaining_value', 0,
+            'origin_valuation_layer_id', NULL, 'account_move_id', NULL,
+            'account_move_line_id', NULL, 'locked', false,
+            'stock_landed_cost_id', %(lc)s, 'stock_move_id', %(move)s,
+            'accounting_date', '%(acc)s', 'create_date', '%(acc)s',
+            'write_date', now() AT TIME ZONE 'utc',
+            'description', 'FIFO replay landed cost share (%(run)s)') AS data
+          FROM stock_valuation_layer p WHERE p.id = %(parent)s) s,
+        LATERAL jsonb_populate_record(NULL::stock_valuation_layer, s.data) r
+    RETURNING id)
+INSERT INTO fifo_replay_insert (layer_id, run_name, month, product_id)
+SELECT id, '%(run)s', '%(month)s', %(product)s FROM created;
+""" % values + _abort_if(
+        "NOT EXISTS (SELECT 1 FROM stock_valuation_layer WHERE id = %s)" % values["parent"],
+        "parent layer %s of a landed cost share is gone" % values["parent"])
+
+
+def _footer():
+    return (_abort_if(
+        "(SELECT sum(quantity) FROM stock_valuation_layer)"
+        " IS DISTINCT FROM (SELECT quantity FROM fifo_totals)",
+        "total quantity changed") + "COMMIT;\n")
+
+
+def apply_sql(run_name, month, result, layers, fingerprint, end_utc):
+    """One transaction writing the values of one month."""
+    _name(run_name)
+    _refuse_undecided(result, lambda m: m == month)
+    return (_header(run_name, "apply", month, fingerprint, end_utc)
+            + _write_values(run_name, {month}, result, layers)
+            + _footer())
+
+
+def _queue_rows(result, layers):
+    """(layer, remaining qty/value, origin qty/value, new origin link, relink)."""
+    lots = {lot.layer_id: lot for lot in result.queue}
+    origins = defaultdict(lambda: [Decimal(0), Decimal(0)])
+    for lot in result.queue:
+        origins[lot.root_id][0] += lot.qty
+        origins[lot.root_id][1] += lot.value
+    rows = []
+    for layer in sorted(layers, key=lambda l: l.id):
+        if layer.product_id in result.blocked:
+            continue
+        lot = lots.get(layer.id)
+        origin_qty, origin_value = origins.get(layer.id, (0, 0))
+        link, relink = None, False
+        if layer.id in origins:  # a cost origin points nowhere
+            relink = True
+        elif lot is not None:
+            link, relink = lot.root_id, True
+        rows.append((layer.id, lot.qty if lot else 0, lot.value if lot else 0,
+                     origin_qty, origin_value, link, "t" if relink else "f"))
+    return rows
+
+
+def _check_settled(from_month, result, layers):
+    """Abort unless the months before ``from_month`` already hold the replay.
+
+    The queue written by a cutover agrees with the book only then.
+    """
+    settled = sorted(
+        (layer.id, result.values[layer.id]) for layer in layers
+        if month_of(layer.acc) < from_month and layer.id in result.values
+        and not layer.frozen and layer.product_id not in result.blocked)
+    shares = defaultdict(Decimal)
+    for row in result.inserts:
+        if month_of(row.acc) < from_month and row.product_id not in result.blocked:
+            shares[row.product_id] += row.value
+    blocked = [str(int(product)) for product in sorted(result.blocked)]
+    skip = " AND i.product_id NOT IN (%s)" % ", ".join(blocked) if blocked else ""
+    message = "an earlier month does not hold the replay yet, apply it first"
+    return "".join([
+        "CREATE TEMP TABLE fifo_settled (layer_id int PRIMARY KEY, value numeric)"
+        " ON COMMIT DROP;\n",
+        _copy_in("fifo_settled", settled),
+        "CREATE TEMP TABLE fifo_shares (product_id int PRIMARY KEY, value numeric)"
+        " ON COMMIT DROP;\n",
+        _copy_in("fifo_shares", sorted(shares.items())),
+        _abort_if(
+            "EXISTS (SELECT 1 FROM fifo_settled n LEFT JOIN stock_valuation_layer l"
+            " ON l.id = n.layer_id WHERE l.id IS NULL OR abs(l.value - n.value) > 0.01)",
+            message),
+        _abort_if(
+            "EXISTS (SELECT 1 FROM fifo_shares n FULL JOIN ("
+            "SELECT i.product_id, sum(l.value) AS value FROM fifo_replay_insert i"
+            " JOIN stock_valuation_layer l ON l.id = i.layer_id"
+            " WHERE i.month < '%s'%s GROUP BY i.product_id) h USING (product_id)"
+            " WHERE abs(COALESCE(n.value, 0) - COALESCE(h.value, 0)) > 0.01)"
+            % (from_month, skip), message),
+    ])
+
+
+def cutover_sql(run_name, from_month, result, layers, fingerprint, end_utc, *,
+                zero_precutoff=False):
+    """One transaction writing every value from ``from_month`` on, and the queue."""
+    _name(run_name)
+    _refuse_undecided(result, lambda m: m >= from_month)
+    months = {month_of(layer.acc) for layer in layers
+              if month_of(layer.acc) >= from_month}
+    months |= {from_month}
+    script = [
+        _header(run_name, "cutover", from_month, fingerprint, end_utc),
+        _check_settled(from_month, result, layers),
+        _write_values(run_name, months, result, layers),
+        "CREATE TEMP TABLE fifo_queue (layer_id int PRIMARY KEY, remaining_qty numeric,"
+        " remaining_value numeric, origin_qty numeric, origin_value numeric,"
+        " origin_id int, relink boolean) ON COMMIT DROP;\n",
+        _copy_in("fifo_queue", _queue_rows(result, layers)),
+        _keep_originals("fifo_queue") % dict(run=run_name),
+        _update("fifo_queue",
+                "remaining_qty = n.remaining_qty, remaining_value = n.remaining_value,"
+                " origin_remaining_qty = n.origin_qty,"
+                " origin_remaining_value = n.origin_value,"
+                " origin_valuation_layer_id = CASE WHEN n.relink THEN n.origin_id"
+                " ELSE l.origin_valuation_layer_id END"),
+    ]
+    if zero_precutoff:
+        script.extend([
+            "CREATE TEMP TABLE fifo_old ON COMMIT DROP AS SELECT id AS layer_id"
+            " FROM stock_valuation_layer WHERE COALESCE(accounting_date, create_date) < %s"
+            " AND (remaining_qty <> 0 OR remaining_value <> 0);\n" % CUTOFF_SQL,
+            _keep_originals("fifo_old") % dict(run=run_name),
+            _update("fifo_old", "remaining_qty = 0, remaining_value = 0"),
+        ])
+    script.append(_footer())
+    return "".join(script)
+
+
+def rollback_sql(run_name):
+    """Undo one run; refused while a newer run holds the same layers."""
+    run = _name(run_name)
+    columns = ("value", "unit_cost", "remaining_qty", "remaining_value",
+               "origin_remaining_qty", "origin_remaining_value",
+               "origin_valuation_layer_id", "write_date")
+    restore = ", ".join("%s = r.%s" % (c, c) for c in columns)
+    return (
+        _BEGIN
+        + _abort_if(
+            "NOT EXISTS (SELECT 1 FROM fifo_replay_run WHERE name = '%s'"
+            " AND rolled_back IS NULL)" % run,
+            "run %s does not exist or is already rolled back" % run)
+        + """DO $fifo$
+DECLARE newer text;
+BEGIN
+    SELECT o.name INTO newer
+      FROM fifo_replay_run o
+      JOIN fifo_replay_backup ob ON ob.run_name = o.name
+      JOIN fifo_replay_backup b ON b.layer_id = ob.layer_id AND b.run_name = '%(run)s'
+     WHERE o.rolled_back IS NULL
+       AND o.seq > (SELECT seq FROM fifo_replay_run WHERE name = '%(run)s')
+     ORDER BY o.seq DESC LIMIT 1;
+    IF newer IS NULL THEN
+        SELECT i.run_name INTO newer FROM fifo_replay_insert i
+          JOIN fifo_replay_run o ON o.name = i.run_name
+         WHERE i.month IN (SELECT b.row_data->'_insert'->>'month' FROM fifo_replay_backup b
+                            WHERE b.run_name = '%(run)s' AND b.action = 'delete')
+           AND o.seq > (SELECT seq FROM fifo_replay_run WHERE name = '%(run)s') LIMIT 1;
+    END IF;
+    IF newer IS NOT NULL THEN
+        RAISE EXCEPTION 'roll back the newer run %% first', newer;
+    END IF;
+END $fifo$;
+DELETE FROM stock_valuation_layer WHERE id IN (
+    SELECT layer_id FROM fifo_replay_insert WHERE run_name = '%(run)s');
+DELETE FROM fifo_replay_insert WHERE run_name = '%(run)s';
+UPDATE stock_valuation_layer l SET %(restore)s
+  FROM fifo_replay_backup b,
+       LATERAL jsonb_populate_record(NULL::stock_valuation_layer, b.row_data) r
+ WHERE b.run_name = '%(run)s' AND b.action = 'update' AND l.id = b.layer_id;
+INSERT INTO stock_valuation_layer
+SELECT r.* FROM fifo_replay_backup b,
+       LATERAL jsonb_populate_record(NULL::stock_valuation_layer, b.row_data) r
+ WHERE b.run_name = '%(run)s' AND b.action = 'delete';
+INSERT INTO fifo_replay_insert (layer_id, run_name, month, product_id)
+SELECT i.layer_id, i.run_name, i.month, i.product_id
+  FROM fifo_replay_backup b,
+       LATERAL jsonb_populate_record(NULL::fifo_replay_insert, b.row_data->'_insert') i
+ WHERE b.run_name = '%(run)s' AND b.action = 'delete';
+UPDATE fifo_replay_run SET rolled_back = now() AT TIME ZONE 'utc' WHERE name = '%(run)s';
+DELETE FROM fifo_replay_orig o WHERE NOT EXISTS (
+    SELECT 1 FROM fifo_replay_backup b JOIN fifo_replay_run r ON r.name = b.run_name
+     WHERE b.layer_id = o.layer_id AND b.action = 'update' AND r.rolled_back IS NULL);
+COMMIT;
+""" % dict(run=run, restore=restore))
 
 
 # -- Phase 0 checks (read only) -------------------------------------------
