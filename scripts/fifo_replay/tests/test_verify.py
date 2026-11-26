@@ -91,6 +91,13 @@ class TestControlGroup(unittest.TestCase):
         layers = [self.CLEAN[0], late]
         self.assertEqual(control_group(layers, replay(layers)), (0, []))
 
+    def test_product_entered_out_of_order_is_not_counted(self):
+        # the issue carries an April date but was keyed after the later receipt:
+        # old back-date tools rewrote create_date, only the id order shows it
+        layers = [L(1, 10, 100, "04-01"), L(9, -4, -41, "04-02"),
+                  L(5, 1, 10, "04-20")]
+        self.assertEqual(control_group(layers, replay(layers)), (0, []))
+
     def test_other_kinds_two_warehouses_and_exclusions_are_not_counted(self):
         self.assertEqual(control_group(SCENARIO, replay(SCENARIO, SCENARIO_LC_LINES)), (0, []))
         two = [L(1, 1, 1, "04-01", wh=1), L(2, 1, 1, "04-01", wh=2)]

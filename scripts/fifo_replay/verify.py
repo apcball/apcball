@@ -86,12 +86,19 @@ def check(layers, result):
             + list(_check_manufacturing(layers, result)))
 
 
+def _out_of_order(rows):
+    ids = [r.id for r in sorted(rows, key=lambda r: (r.created, r.id))]
+    return ids != sorted(ids)
+
+
 def control_group(layers, result, exclude=()):
     """Compare new and stored values where nothing should have changed.
 
-    Products with only receipts and issues, in one warehouse, none back-dated:
-    the live engine consumed them in the same order as the replay, so any
-    difference is an engine bug. Returns (products compared, mismatches).
+    Products with only receipts and issues, in one warehouse, none back-dated
+    or entered out of order: the live engine should have consumed them in the
+    same order as the replay, so a difference is an engine bug or a stored value
+    that was never repriced, and has to be explained.
+    Returns (products compared, mismatches).
     """
     products = defaultdict(list)
     for layer in layers:
@@ -101,7 +108,8 @@ def control_group(layers, result, exclude=()):
         if (product in exclude or product in result.blocked
                 or len({r.wh_id for r in rows}) != 1
                 or any(r.kind not in ("root", "out")
-                       or bangkok_day(r.created) != bangkok_day(r.acc) for r in rows)):
+                       or bangkok_day(r.created) != bangkok_day(r.acc) for r in rows)
+                or _out_of_order(rows)):
             continue
         priced = [r for r in rows if r.id in result.values]
         if not priced:
