@@ -51,10 +51,38 @@ class PickingBackDate(models.TransientModel):
                 "You can only backdate to today or a future date. "
                 "Backdating to the past requires the 'Backdate: Past & Future' group."))
 
+    def _check_backdate_pickings_done(self):
+        """Only done transfers can be backdated.
+
+        Validating a transfer stamps its effective date and move dates with the
+        current time, so a backdate applied before validation is silently lost.
+        """
+        self.ensure_one()
+        unfinished = self.picking_ids.filtered(lambda p: p.state != 'done')
+        if unfinished:
+            raise UserError(_(
+                "เปลี่ยนวันที่ย้อนหลังได้เฉพาะเอกสารที่ Done แล้วเท่านั้น "
+                "กรุณา Validate เอกสารก่อน แล้วจึงเปลี่ยนวันที่\n%s",
+                "\n".join("• %s" % name for name in unfinished.mapped('name'))))
+
+    def _check_backdate_negative_stock(self):
+        """Return the shortage warning, or raise when negative stock is blocked.
+
+        All selected pickings are evaluated together. See
+        stock.move.line._check_backdate_negative_stock.
+        """
+        self.ensure_one()
+        return self.env['stock.move.line'].sudo().search(
+            [('move_id.picking_id', 'in', self.picking_ids.ids)]
+        )._check_backdate_negative_stock(self.date)
+
     def change_to_backdate(self):
         self._check_backdate_allowed()
+        self._check_backdate_pickings_done()
+        warning = self._check_backdate_negative_stock()
 
         for picking in self.picking_ids:
+            old_date = picking.date_done
             
             moveObj = self.env['stock.move'].search([('picking_id','=',picking.id)])
             accmoveObj = self.env['account.move'].search([('stock_move_id','in',moveObj.ids)])
@@ -90,13 +118,12 @@ class PickingBackDate(models.TransientModel):
                 # read, and it is safe to move because the FIFO queue does not
                 # order by it. See stock_fifo_by_location/models/
                 # stock_valuation_layer.py.
-                layers = self.env['stock.valuation.layer'].search(
+                # sudo: backdate users hold the wizard's own group, not
+                # necessarily read or write access on stock.valuation.layer.
+                layers = self.env['stock.valuation.layer'].sudo().search(
                     [('stock_move_id', '=', move.id)])
                 if layers:
-                    # sudo: this used to be a raw-SQL / no-op path. Backdate
-                    # users hold the wizard's own group, not necessarily
-                    # write access on stock.valuation.layer.
-                    layers.sudo().write({'accounting_date': self.date})
+                    layers.write({'accounting_date': self.date})
 
                 movelineObj = self.env['stock.move.line'].search([('move_id','=',move.id)])
 
@@ -110,4 +137,6 @@ class PickingBackDate(models.TransientModel):
             picking.write({
                 'date_done':self.date,
             })
+            self.env['stock.backdate.log']._log_backdate(
+                picking, old_date, self.date, moveObj, warning=warning)
                 
