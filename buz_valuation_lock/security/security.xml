@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_lock_manager" model="ir.module.category">
+        <field name="name">ล็อกวันที่สต็อก: ตั้งวันล็อก</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="module_category_lock_bypass" model="ir.module.category">
+        <field name="name">ล็อกวันที่สต็อก: ข้ามล็อก</field>
+        <field name="sequence">31</field>
+    </record>
+    <record id="group_lock_manager" model="res.groups">
+        <field name="name">ตั้งวันล็อก</field>
+        <field name="category_id" ref="module_category_lock_manager"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="users" eval="[Command.link(ref('base.user_admin'))]"/>
+    </record>
+    <!-- Nobody by default. Granted for the time it takes to repair the
+         documents of products whose cost is still on hold. -->
+    <record id="group_lock_bypass" model="res.groups">
+        <field name="name">แก้รายการในช่วงล็อกได้</field>
+        <field name="category_id" ref="module_category_lock_bypass"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+</odoo>

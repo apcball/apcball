@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_valuation_lock_wizard" model="ir.ui.view">
+        <field name="name">buz.valuation.lock.wizard.form</field>
+        <field name="model">buz.valuation.lock.wizard</field>
+        <field name="arch" type="xml">
+            <form string="ล็อกวันที่สต็อก">
+                <p>รายการสต็อกและมูลค่าที่ลงวันที่ถึงวันล็อก (เวลาไทย) จะสร้าง แก้ ลบ
+                   หรือย้ายวันที่ไม่ได้ รวมการย้ายจากเดือนที่เปิดอยู่เข้าไปในช่วงล็อก</p>
+                <group>
+                    <field name="current_date"/>
+                    <field name="new_date"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="บันทึก" class="btn-primary"
+                            confirm="ยืนยันเปลี่ยนวันล็อก?"/>
+                    <button special="cancel" string="ยกเลิก"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_valuation_lock_wizard" model="ir.actions.act_window">
+        <field name="name">ล็อกวันที่สต็อก</field>
+        <field name="res_model">buz.valuation.lock.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_valuation_lock_log_tree" model="ir.ui.view">
+        <field name="name">buz.valuation.lock.log.tree</field>
+        <field name="model">buz.valuation.lock.log</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="create_date" string="เวลา"/>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="old_date"/>
+                <field name="new_date"/>
+                <field name="note"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_valuation_lock_log" model="ir.actions.act_window">
+        <field name="name">ประวัติล็อกวันที่สต็อก</field>
+        <field name="res_model">buz.valuation.lock.log</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <menuitem id="menu_valuation_lock" name="ล็อกวันที่สต็อก"
+              parent="stock.menu_stock_config_settings" action="action_valuation_lock_wizard"
+              groups="group_lock_manager" sequence="90"/>
+    <menuitem id="menu_valuation_lock_log" name="ประวัติล็อกวันที่สต็อก"
+              parent="stock.menu_stock_config_settings" action="action_valuation_lock_log"
+              groups="group_lock_manager" sequence="91"/>
+</odoo>
