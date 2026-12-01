@@ -107,8 +107,11 @@ CREATE TABLE IF NOT EXISTS fifo_replay_insert (
     layer_id int PRIMARY KEY, run_name text, month text, product_id int);
 """
 
+# The replay rewrites closed months on purpose: it passes the month lock of
+# buz_valuation_lock for its own transaction only.
 _BEGIN = """BEGIN;
 SET LOCAL lock_timeout = '30s';
+SET LOCAL buz.valuation_lock_bypass = 'on';
 LOCK TABLE stock_valuation_layer IN SHARE ROW EXCLUSIVE MODE;
 """
 
