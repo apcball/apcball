@@ -1,5 +1,5 @@
 from odoo import Command, fields
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase
 
 
@@ -229,3 +229,41 @@ class TestShowLoan(TransactionCase):
         self.assertTrue(loan.weight_uom_name)
         with self.assertRaises(UserError):
             loan.write({'move_type': 'direct'})
+
+    def test_new_tabs_flow_to_bg_only(self):
+        operation_date = fields.Datetime.to_datetime('2026-12-01 08:30:00')
+        loan = self._loan(
+            note='Internal note', custom_note='Showroom note',
+            operation_date=operation_date, supervisor_id=self.env.user.id,
+            delivery_note='Delivery note', customer_reference='CUSTOMER-001',
+            delivery_instructions='Handle with care',
+        )
+        loan.action_confirm()
+        picking = loan.picking_id
+        for field_name in ('note', 'custom_note', 'operation_date', 'supervisor_id',
+                           'delivery_note', 'customer_reference', 'delivery_instructions'):
+            self.assertEqual(picking[field_name], loan[field_name])
+        with self.assertRaises(UserError):
+            loan.write({'delivery_note': 'Changed after confirm'})
+        self._done(picking, 5)
+        returned = self._return(loan, 1)
+        self.assertFalse(returned.note)
+        self.assertFalse(returned.custom_note)
+        self.assertFalse(returned.delivery_note)
+        self.assertFalse(returned.customer_reference)
+        self.assertFalse(returned.delivery_instructions)
+        self.assertFalse(returned.supervisor_id)
+
+    def test_location_lock_is_manager_only(self):
+        user = self.env['res.users'].create({
+            'name': 'Show Loan Stock User', 'login': 'show_loan_stock_user',
+            'groups_id': [Command.link(self.env.ref('stock.group_stock_user').id)],
+        })
+        loan = self._loan()
+        with self.assertRaises(AccessError):
+            loan.with_user(user).write({'bypass_location_lock': True})
+        loan.bypass_location_lock = True
+        loan.action_confirm()
+        self.assertTrue(loan.picking_id.bypass_location_lock)
+        with self.assertRaises(UserError):
+            loan.write({'bypass_location_lock': False})

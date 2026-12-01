@@ -99,6 +99,28 @@
                                 </group>
                             </group>
                         </page>
+                        <page string="Location Lock" groups="stock.group_stock_manager">
+                            <group>
+                                <field name="bypass_location_lock" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="Note">
+                            <field name="note" nolabel="1" readonly="state != 'draft'"/>
+                        </page>
+                        <page string="Additional Information">
+                            <group>
+                                <field name="custom_note" readonly="state != 'draft'"/>
+                                <field name="operation_date" readonly="state != 'draft'"/>
+                                <field name="supervisor_id" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="Delivery Details">
+                            <group>
+                                <field name="delivery_note" readonly="state != 'draft'"/>
+                                <field name="customer_reference" readonly="state != 'draft'"/>
+                                <field name="delivery_instructions" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
                     </notebook>
                 </sheet>
                 <div class="oe_chatter">

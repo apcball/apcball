@@ -41,6 +41,15 @@ class ShowLoan(models.Model):
     user_id = fields.Many2one('res.users', string='Responsible', default=lambda self: self.env.user)
     employee_id = fields.Many2one('hr.employee', related='user_id.employee_id', readonly=True)
     department_id = fields.Many2one('hr.department', related='employee_id.department_id', readonly=True)
+    bypass_location_lock = fields.Boolean(string='Bypass Location Lock',
+                                          groups='stock.group_stock_manager')
+    note = fields.Html(string='Note')
+    custom_note = fields.Text(string='Custom Note')
+    operation_date = fields.Datetime(string='Operation Date', default=fields.Datetime.now)
+    supervisor_id = fields.Many2one('res.users', string='Supervisor')
+    delivery_note = fields.Text(string='Delivery Note')
+    customer_reference = fields.Char(string='Customer Reference')
+    delivery_instructions = fields.Text(string='Delivery Instructions')
     line_ids = fields.One2many('buz.show.loan.line', 'loan_id', string='Products', copy=True)
     picking_id = fields.Many2one('stock.picking', readonly=True, copy=False, check_company=True)
     picking_ids = fields.One2many('stock.picking', 'show_loan_id', string='Transfers')
@@ -60,7 +69,10 @@ class ShowLoan(models.Model):
     def write(self, vals):
         protected = {'company_id', 'partner_id', 'picking_type_id', 'requisition_order',
                      'location_dest_id', 'scheduled_date', 'origin', 'tag_ids',
-                     'analytic_auto_sync', 'carrier_id', 'move_type', 'user_id', 'line_ids'}
+                     'analytic_auto_sync', 'carrier_id', 'move_type', 'user_id', 'line_ids',
+                     'bypass_location_lock', 'note', 'custom_note', 'operation_date',
+                     'supervisor_id', 'delivery_note', 'customer_reference',
+                     'delivery_instructions'}
         if protected.intersection(vals) and any(loan.state != 'draft' for loan in self):
             raise UserError(_('A confirmed loan cannot be edited.'))
         return super().write(vals)
@@ -124,6 +136,15 @@ class ShowLoan(models.Model):
             'tag_ids': [Command.set(self.tag_ids.ids)],
             'carrier_id': self.carrier_id.id or False,
             'move_type': self.move_type,
+            # อ่านค่าที่ Stock Manager อนุมัติไว้ แม้ผู้กด Confirm ไม่ใช่ Manager
+            'bypass_location_lock': self.sudo().bypass_location_lock,
+            'note': self.note or False,
+            'custom_note': self.custom_note or False,
+            'operation_date': self.operation_date or False,
+            'supervisor_id': self.supervisor_id.id or False,
+            'delivery_note': self.delivery_note or False,
+            'customer_reference': self.customer_reference or False,
+            'delivery_instructions': self.delivery_instructions or False,
             'show_loan_id': self.id,
             'show_loan_role': 'loan',
             'move_ids_without_package': move_commands,

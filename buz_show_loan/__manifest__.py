@@ -4,7 +4,9 @@
     'category': 'Inventory',
     'license': 'LGPL-3',
     'depends': ['stock', 'mail', 'analytic', 'hr', 'stock_delivery',
-                'stock_picking_batch', 'buz_tag_inventory'],
+                'stock_picking_batch', 'buz_tag_inventory',
+                'buz_stock_reservation_guard', 'buz_picking_operations',
+                'buz_delivery_report'],
     'data': [
         'security/ir.model.access.csv',
         'security/security.xml',
