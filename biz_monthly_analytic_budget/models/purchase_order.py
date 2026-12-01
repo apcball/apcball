@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from markupsafe import escape
 from odoo import api, fields, models, _
@@ -8,6 +8,7 @@ from odoo.exceptions import UserError
 
 from .budget_utils import (
     RESERVED_PR_STATES,
+    SETTLING_KEY,
     collect_analytic_ids_from_lines,
     extract_analytic_amounts,
     find_active_monthly_plans,
@@ -19,6 +20,9 @@ from .budget_utils import (
 )
 
 _logger = logging.getLogger(__name__)
+
+# A refund within this share of the billed unit price counts as a full-price refund.
+REFUND_PRICE_TOLERANCE = 0.005
 
 # Keep backward compatibility alias
 _extract_po_line_analytic_amounts = extract_analytic_amounts
@@ -269,8 +273,11 @@ class PurchaseOrder(models.Model):
             AnalyticAccount = self.env['account.analytic.account']
             BudgetLine = self.env['monthly.budget.line']
             for plan, plan_totals in grouped_totals:
-                has_pr = order._has_active_source_requisition_for_plan(plan)
-                if has_pr:
+                uncovered = {
+                    account_id: amount for account_id, amount in plan_totals.items()
+                    if not order._pr_covers_budget(plan, account_id)
+                }
+                if not uncovered:
                     html_parts.append(
                         _(
                             '<div class="alert alert-success"><strong>Budget Covered by PR:</strong> '
@@ -279,7 +286,7 @@ class PurchaseOrder(models.Model):
                     )
                     continue
 
-                for account_id, po_amt in plan_totals.items():
+                for account_id, po_amt in uncovered.items():
                     analytic = AnalyticAccount.browse(account_id)
                     if not analytic.exists():
                         continue
@@ -327,9 +334,6 @@ class PurchaseOrder(models.Model):
 
     def _reserve_monthly_budget_for_direct_rfq(self):
         """Reserve monthly budget immediately for direct RFQs / POs without a PR."""
-        BudgetLine = self.env['monthly.budget.line']
-        engine = self.env['budget.engine']
-        AnalyticAccount = self.env['account.analytic.account']
         for order in self:
             target_date = order.payment_date
             if not target_date:
@@ -337,6 +341,14 @@ class PurchaseOrder(models.Model):
             # Only reserve while the PO is still before confirmation.
             if order.state not in ('draft', 'sent', 'to approve'):
                 continue
+            # An order under a PR reserves as bookkeeping of that PR: whoever edits
+            # it must not need budget access rights for it.
+            if order._get_source_requisition():
+                order = order.sudo()
+            BudgetLine = order.env['monthly.budget.line']
+            engine = order.env['budget.engine']
+            AnalyticAccount = order.env['account.analytic.account']
+            own_before = order._get_own_reservation_snapshot()
             analytic_totals = {}
             for line in order.order_line:
                 for account_id, amount in extract_analytic_amounts(line, BudgetLine):
@@ -349,7 +361,18 @@ class PurchaseOrder(models.Model):
                 continue
 
             for plan, plan_totals in grouped_totals:
-                if order._has_active_source_requisition_for_plan(plan):
+                covered = {
+                    account_id for account_id in plan_totals
+                    if order._pr_covers_budget(plan, account_id)
+                }
+                # The PR holds these amounts: an own reservation (in whatever month
+                # it was left) would count them twice.
+                order._release_own_reservations(covered)
+                plan_totals = {
+                    account_id: amount for account_id, amount in plan_totals.items()
+                    if account_id not in covered
+                }
+                if not plan_totals:
                     continue
                 BudgetLine._lock_budget_lines(list(plan_totals.keys()), plan.id)
                 plan._refresh_budget_snapshot(refresh_report=False)
@@ -392,6 +415,54 @@ class PurchaseOrder(models.Model):
 
                 plan._refresh_budget_snapshot(refresh_report=True)
 
+            # What this order now holds, its PR must not hold too (and vice versa).
+            if order._get_own_reservation_snapshot() != own_before:
+                order._settle_with_requisition()
+
+    def _get_own_reservation_snapshot(self):
+        """Comparable picture of the commitments filed under these orders."""
+        if not self:
+            return []
+        return sorted(
+            (c.document_id, c.analytic_account_id.id, c.amount, c.date, c.state)
+            for c in self.env['budget.commitment'].sudo().search([
+                ('document_model', '=', self._name),
+                ('document_id', 'in', self.ids),
+                ('budget_source', '=', 'monthly'),
+                ('state', 'in', ('reserved', 'used')),
+            ])
+        )
+
+    def _settle_with_requisition(self):
+        """Bring the source PR in line after this draft order changed what it holds.
+
+        Not used while orders are being bought: the PR reservation is then theirs."""
+        self.ensure_one()
+        if self.env.context.get(SETTLING_KEY):
+            return
+        requisition = self._get_source_requisition()
+        if requisition and not requisition._get_linked_confirmed_pos():
+            requisition._settle_order_budgets()
+
+    def _release_own_reservations(self, account_ids=None):
+        """Release reservations filed under this order itself; optionally only
+        those of ``account_ids``. Returns whether anything was released."""
+        self.ensure_one()
+        if account_ids is not None and not account_ids:
+            return False
+        domain = [
+            ('document_model', '=', self._name),
+            ('document_id', '=', self.id),
+            ('budget_source', '=', 'monthly'),
+            ('state', '=', 'reserved'),
+        ]
+        if account_ids is not None:
+            domain.append(('analytic_account_id', 'in', list(account_ids)))
+        own = self.env['budget.commitment'].sudo().search(domain)
+        if own:
+            own.action_release()
+        return bool(own)
+
     def action_check_monthly_budget(self):
         """Button action to trigger monthly budget check recomputation."""
         self.ensure_one()
@@ -426,7 +497,6 @@ class PurchaseOrder(models.Model):
         BudgetLine = self.env['monthly.budget.line']
         budget_line_names = []
         for plan, plan_totals in grouped_totals:
-            has_pr = self._has_active_source_requisition_for_plan(plan)
             po_already_reserved = self._is_counted_in_monthly_budget_reserve(plan)
             for account_id, amt in plan_totals.items():
                 analytic = AnalyticAccount.browse(account_id)
@@ -436,7 +506,7 @@ class PurchaseOrder(models.Model):
                 if bl:
                     limit_amt += bl.budget_amount
                     used += bl.used_amount
-                    if not has_pr and not po_already_reserved:
+                    if not po_already_reserved and not self._pr_covers_budget(plan, account_id):
                         reserved += bl.reserved_amount + amt
                     else:
                         reserved += bl.reserved_amount
@@ -498,9 +568,15 @@ class PurchaseOrder(models.Model):
         result = super().button_confirm()
         for order in self:
             order._consume_monthly_analytic_budget()
+        # The PR reservation now belongs to the orders just confirmed: the other
+        # draft orders of those PRs reserve their own budget.
+        requisitions = self.env['employee.purchase.requisition'].sudo()
+        for order in self.filtered(lambda o: o.state in ('to approve', 'purchase', 'done')):
+            requisitions |= order._get_source_requisition()
+        requisitions._reserve_uncovered_draft_orders()
         # Refresh materialized view after budget consumption
         try:
-            self.env['monthly.budget.report'].refresh_materialized_view()
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
         except Exception as e:
             _logger.warning('Could not refresh monthly_budget_report MV after PO confirm: %s', e)
         return result
@@ -527,15 +603,13 @@ class PurchaseOrder(models.Model):
             ('document_type', '=', 'po'),
             ('ref_po_id', '=', self.id),
             ('state', '=', 'approved'),
-        ], limit=1)
-        if approved_po:
+        ])
+        # An approval only counts for the budget month / plan it was given for.
+        if any(request._covers_document(self) for request in approved_po):
             return  # Bypass
 
-        # 2. BYPASS budget check entirely if the PO is linked to a PR
-        source_id = self._get_source_requisition_id()
-        if source_id and source_id != self.id:
-            return
-
+        # 2. A source PR only skips the check for the analytics it has actually
+        #    reserved in the plan of this PO's payment month (checked per analytic).
         target_date = self.payment_date
         if not target_date:
             return
@@ -555,10 +629,11 @@ class PurchaseOrder(models.Model):
         BudgetLine = self.env['monthly.budget.line']
         violations = []
         for plan, plan_totals in grouped_totals:
-            has_pr = self._has_active_source_requisition_for_plan(plan)
             for account_id, po_amt in plan_totals.items():
                 analytic = AnalyticAccount.browse(account_id)
                 if not analytic.exists():
+                    continue
+                if self._pr_covers_budget(plan, account_id):
                     continue
                 budget_line = BudgetLine._find_budget_line(plan, {'analytic_account_id': account_id})
                 if not budget_line:
@@ -566,7 +641,7 @@ class PurchaseOrder(models.Model):
 
                 budget_line = budget_line[:1] or budget_line
                 total_committed = budget_line.reserved_amount + budget_line.used_amount
-                if not has_pr and not self._is_counted_in_monthly_budget_reserve(plan):
+                if not self._is_counted_in_monthly_budget_reserve(plan):
                     total_committed += po_amt
 
                 if total_committed > budget_line.budget_amount:
@@ -595,114 +670,171 @@ class PurchaseOrder(models.Model):
 
     def _consume_monthly_analytic_budget(self):
         """
-        Convert monthly analytic budget reservations to 'used' state.
-        Called after PO is confirmed.
+        Hold the unbilled amount of confirmed orders in their budget months.
+        Called after PO confirmation and whenever bills or dates change.
+
+        Orders of one PR book under the PR identity, with one reservation per
+        analytic and per payment month: an order never moves another order's
+        amount into its own month.
 
         Flow (concurrency-safe):
-        1. Determine analytic IDs from PO lines.
-        2. Acquire FOR UPDATE row-level lock on matching budget lines.
+        1. Sum the unbilled amounts per payment month and analytic.
+        2. Acquire FOR UPDATE row-level lock on matching budget lines, month by month.
         3. Re-read fresh data AFTER lock.
         4. Create/update commitment audit records.
         """
         self.ensure_one()
         BudgetLine = self.env['monthly.budget.line']
-        engine = self.env['budget.engine']
         AnalyticAccount = self.env['account.analytic.account']
 
-        target_date = self.payment_date or (self.date_order.date() if self.date_order else False)
-        if not target_date:
-            return
-
-        # POs booked together under one PR commitment (a single PO books under itself)
+        # POs booked together under one PR identity (a single PO books under itself)
         orders = self._get_budget_document_orders()
 
-        # Aggregate UNBILLED amounts by analytic across the lines of those POs
-        analytic_totals = {}
-        for line in orders.order_line:
-            # Find billed qty including draft and posted bills (excluding cancelled)
-            invoice_lines = line.invoice_lines.filtered(lambda l: l.move_id.state != 'cancel')
-            billed_qty = sum(invoice_lines.mapped('quantity'))
-            
-            # Unbilled qty cannot be negative
-            unbilled_qty = max(0.0, line.product_qty - billed_qty)
-            ratio = (unbilled_qty / line.product_qty) if line.product_qty else 0.0
-            
-            for account_id, amount in extract_analytic_amounts(line, BudgetLine):
-                unbilled_amount = amount * ratio
-                if unbilled_amount > 0:
-                    analytic_totals[account_id] = analytic_totals.get(account_id, 0.0) + unbilled_amount
-
-        # If everything is fully billed, we should still proceed with analytic_totals = {account_id: 0}
-        # to release the remaining PO commitments.
-        if not analytic_totals:
-            # Gather all accounts that were originally on these POs so we can zero them out
-            for line in orders.order_line:
-                for account_id, amount in extract_analytic_amounts(line, BudgetLine):
-                    if account_id not in analytic_totals:
-                        analytic_totals[account_id] = 0.0
-
-        grouped_totals, _ignored_totals = split_analytic_totals_by_plan(
-            self.env, target_date, self.company_id.id, analytic_totals,
-        )
-        if not grouped_totals:
+        buckets = {}
+        for order in orders:
+            target_date = order._get_budget_target_date()
+            if not target_date:
+                continue
+            bucket = buckets.setdefault((target_date.year, target_date.month), {
+                'date': target_date, 'orders': self.browse(), 'totals': {}})
+            bucket['date'] = min(bucket['date'], target_date)
+            bucket['orders'] |= order
+            for account_id, amount in order._get_unbilled_amounts().items():
+                bucket['totals'][account_id] = bucket['totals'].get(account_id, 0.0) + amount
+        if not buckets:
             return
 
-        for plan, plan_totals in grouped_totals:
-            BudgetLine._lock_budget_lines(list(plan_totals.keys()), plan.id)
-            plan._refresh_budget_snapshot(refresh_report=False)
+        # The month of this order comes first: it takes over a record left elsewhere.
+        own_date = self._get_budget_target_date()
+        own_month = (own_date.year, own_date.month) if own_date else False
 
-            for account_id, amount in plan_totals.items():
-                analytic = AnalyticAccount.browse(account_id)
-                if not analytic.exists():
+        bookings = {}  # {account_id: [(month, bucket, amount)]}
+        plans = self.env['monthly.budget.plan']
+        for month in sorted(buckets):
+            bucket = buckets[month]
+            grouped_totals, _ignored_totals = split_analytic_totals_by_plan(
+                self.env, bucket['date'], self.company_id.id, bucket['totals'],
+            )
+            for plan, plan_totals in grouped_totals:
+                BudgetLine._lock_budget_lines(list(plan_totals.keys()), plan.id)
+                plan._refresh_budget_snapshot(refresh_report=False)
+                plans |= plan
+                for account_id, amount in plan_totals.items():
+                    if not AnalyticAccount.browse(account_id).exists():
+                        continue
+                    if not BudgetLine._find_budget_line(plan, {'analytic_account_id': account_id}):
+                        continue
+                    bookings.setdefault(account_id, []).append((month, bucket, amount))
+
+        account_ids = {account_id for bucket in buckets.values() for account_id in bucket['totals']}
+        for account_id in sorted(account_ids):
+            found = sorted(
+                bookings.get(account_id, []),
+                key=lambda booking: (booking[0] != own_month, booking[0]))
+            owed = {
+                month: bucket['totals'][account_id]
+                for month, bucket in buckets.items() if account_id in bucket['totals']}
+            self._book_unbilled_amounts(account_id, found, owed, orders)
+
+        for plan in plans:
+            plan._refresh_budget_snapshot(refresh_report=True)
+
+    def _get_budget_target_date(self):
+        """Date deciding the budget month of this order."""
+        self.ensure_one()
+        return self.payment_date or (self.date_order.date() if self.date_order else False)
+
+    def _get_unbilled_amounts(self):
+        """``{analytic id: amount not billed yet}`` of this order; analytics that
+        are fully billed are listed with zero."""
+        self.ensure_one()
+        BudgetLine = self.env['monthly.budget.line']
+        totals = {}
+        for line in self.order_line:
+            # Find billed qty including draft and posted bills (excluding cancelled)
+            invoice_lines = line.invoice_lines.filtered(lambda l: l.move_id.state != 'cancel')
+            billed_qty = self._get_budget_billed_qty(line, invoice_lines)
+
+            # Unbilled stays between nothing and the ordered quantity
+            unbilled_qty = min(max(0.0, line.product_qty - billed_qty), line.product_qty)
+            ratio = (unbilled_qty / line.product_qty) if line.product_qty else 0.0
+
+            for account_id, amount in extract_analytic_amounts(line, BudgetLine):
+                totals[account_id] = totals.get(account_id, 0.0) + max(amount * ratio, 0.0)
+        return totals
+
+    def _book_unbilled_amounts(self, account_id, bookings, owed, orders):
+        """Make the reservations of one analytic match ``bookings``, a list of
+        ``(month, bucket, amount)`` for the months that can be booked.
+
+        ``owed`` is the unbilled amount of ``orders`` per payment month. A
+        reservation in a month where nothing is owed is moved or released. One in
+        a month that cannot be booked now is never moved, only trimmed down to
+        what it still has to show."""
+        engine = self.env['budget.engine']
+        Commitment = self.env['budget.commitment'].sudo()
+        Impact = self.env['monthly.budget.impact']
+        analytic = self.env['account.analytic.account'].browse(account_id)
+        document_model, document_id = self._get_budget_document_identity()
+        identity = [
+            ('document_model', '=', document_model),
+            ('document_id', '=', document_id),
+            ('analytic_account_id', '=', account_id),
+            ('budget_source', '=', 'monthly'),
+        ]
+        reserved = Commitment.search(identity + [('state', '=', 'reserved')], order='id')
+
+        def month_of(commitment):
+            return (commitment.date.year, commitment.date.month) if commitment.date else False
+
+        def in_month(month):
+            return reserved.filtered(lambda c: month_of(c) == month)
+
+        unbookable = reserved.filtered(
+            lambda c: not Impact._budget_line(analytic, c.date, c.company_id))
+        unrecorded = (
+            self._get_unrecorded_billed_amounts(orders, account_id) if unbookable else {})
+        # A closed record may be all that shows a bill or an order: never moved.
+        stale = reserved.filtered(lambda c: month_of(c) not in owed) - unbookable
+
+        if bookings:
+            owing = [booking[0] for booking in bookings if booking[2]]
+            if not owing and not any(in_month(booking[0]) for booking in bookings):
+                owing = [bookings[0][0]]  # nothing unbilled: one record shows it
+
+            for month, bucket, amount in bookings:
+                current = in_month(month)
+                if not current and month not in owing:
                     continue
-                budget_line = BudgetLine._find_budget_line(plan, {'analytic_account_id': account_id})
-                if not budget_line:
-                    continue
-
-                document_model, document_id = self._get_budget_document_identity()
-                commitments = self.env['budget.commitment'].sudo().search([
-                    ('document_model', '=', document_model),
-                    ('document_id', '=', document_id),
-                    ('analytic_account_id', '=', account_id),
-                    ('budget_source', '=', 'monthly'),
-                    ('state', '=', 'reserved'),
-                ])
-                note = _('Reserved (Unbilled) by PO %s - %s') % (self.name, analytic.name)
-
-                if commitments:
-                    commitment = commitments[0]
-                    if commitment.amount != amount or commitment.date != target_date:
-                        commitment.write({'amount': amount, 'date': target_date, 'note': note})
-                    if len(commitments) > 1:
-                        commitments[1:].action_release()
+                note = _('Reserved (Unbilled) by PO %s - %s') % (
+                    ', '.join(bucket['orders'].mapped('name')), analytic.name)
+                commitment = current[:1]
+                if len(current) > 1:
+                    current[1:].action_release()
+                if not commitment:
+                    commitment, stale = stale[:1], stale[1:]
+                if commitment:
+                    if commitment.amount != amount or commitment.date != bucket['date']:
+                        commitment.write(
+                            {'amount': amount, 'date': bucket['date'], 'note': note})
                 else:
                     engine.reserve_budget({
                         'budget_source': 'monthly',
                         'document_model': document_model,
                         'document_id': document_id,
                         'amount': amount,
-                        'date': target_date,
+                        'date': bucket['date'],
                         'company_id': self.company_id.id,
                         'analytic_account_id': account_id,
                         'note': note,
                     })
 
-                stale_used = self.env['budget.commitment'].sudo().search([
-                    ('document_model', '=', document_model),
-                    ('document_id', '=', document_id),
-                    ('analytic_account_id', '=', account_id),
-                    ('budget_source', '=', 'monthly'),
-                    ('state', '=', 'used'),
-                ])
-                if stale_used:
-                    stale_used.action_release()
-
-                # When the PO books under its source PR identity, the PO-own
-                # reservation made at RFQ stage would double-count the same amount.
-                if (document_model, document_id) != (self._name, self.id):
-                    own_reserved = self.env['budget.commitment'].sudo().search([
+                # When orders book under their source PR identity, the reservation
+                # an order made at RFQ stage would double-count the same amount.
+                if document_model != self._name:
+                    own_reserved = Commitment.search([
                         ('document_model', '=', self._name),
-                        ('document_id', '=', self.id),
+                        ('document_id', 'in', bucket['orders'].ids),
                         ('analytic_account_id', '=', account_id),
                         ('budget_source', '=', 'monthly'),
                         ('state', '=', 'reserved'),
@@ -710,7 +842,153 @@ class PurchaseOrder(models.Model):
                     if own_reserved:
                         own_reserved.action_release()
 
-            plan._refresh_budget_snapshot(refresh_report=True)
+            if stale:
+                stale.action_release()
+
+            stale_used = Commitment.search(identity + [('state', '=', 'used')])
+            if stale_used:
+                stale_used.action_release()
+
+        self._trim_unbookable_reservations(unbookable.exists().filtered(
+            lambda c: c.state == 'reserved'), owed, unrecorded)
+
+    @api.model
+    def _get_unrecorded_billed_amounts(self, orders, account_id):
+        """``{(year, month): amount}`` billed on the lines of ``orders`` for the
+        analytic that the bill does not book itself, by the month it is due.
+
+        Counted from the billed order lines, so a bill that nets to nothing
+        (deposit offset, receipt booked elsewhere) is still seen: when in doubt a
+        closed month keeps its record. A bill of several requisitions or orders
+        shares what it books between them, by the amount each is billed."""
+        Commitment = self.env['budget.commitment'].sudo()
+        BudgetLine = self.env['monthly.budget.line']
+        result = {}
+        lines = orders.sudo().order_line.invoice_lines.filtered(
+            lambda l: l.move_id.state != 'cancel')
+        for bill in lines.move_id:
+            sign = -1.0 if bill.move_type == 'in_refund' else 1.0
+
+            def billed_on(bill_lines):
+                return sign * sum(
+                    amount
+                    for line in bill_lines
+                    for line_account_id, amount in extract_analytic_amounts(line, BudgetLine)
+                    if line_account_id == account_id
+                )
+
+            billed = billed_on(lines.filtered(lambda l: l.move_id == bill))
+            if billed <= 0:
+                continue
+            booked = sum(Commitment.search([
+                ('document_model', '=', bill._name),
+                ('document_id', '=', bill.id),
+                ('analytic_account_id', '=', account_id),
+                ('budget_source', '=', 'monthly'),
+                ('state', 'in', ('reserved', 'used')),
+            ]).mapped('amount'))
+            of_all_orders = billed_on(bill.sudo().line_ids.filtered('purchase_line_id'))
+            if of_all_orders > billed:
+                booked *= billed / of_all_orders
+            missing = billed - booked
+            if bill.company_id.currency_id.compare_amounts(missing, 0.0) > 0:
+                date_due = bill._get_bill_target_date()
+                month = (date_due.year, date_due.month) if date_due else False
+                result[month] = result.get(month, 0.0) + missing
+        return result
+
+    @api.model
+    def _trim_unbookable_reservations(self, reservations, owed, unrecorded):
+        """Bring reservations of one analytic, in months that cannot be booked
+        now, down to what they still have to show. Never raises or moves one.
+
+        ``owed``: ``{month: unbilled amount of the orders paying in it}``;
+        ``unrecorded``: ``{month: billed amount that no bill books itself}``.
+        A reservation also keeps room for what cannot be shown in its own month:
+        what another closed month owes beyond its reservations (if it has any),
+        and billed amounts that nothing else shows."""
+        by_month = {}
+        for commitment in reservations.sorted('id'):
+            month = (commitment.date.year, commitment.date.month)
+            by_month[month] = by_month.get(month, commitment.browse()) | commitment
+        if not by_month:
+            return
+        analytic, company = reservations[0].analytic_account_id, reservations[0].company_id
+        Impact = self.env['monthly.budget.impact']
+
+        def closed(month):
+            if not month:
+                return False
+            first_day = date(month[0], month[1], 1)
+            return bool(
+                Impact._budget_line(analytic, first_day, company, states=('closed',))
+                and not Impact._budget_line(analytic, first_day, company))
+
+        needed, elsewhere = {}, 0.0
+        for month, records in by_month.items():
+            needed[month] = owed.get(month, 0.0) + unrecorded.get(month, 0.0)
+            short = max(needed[month] - sum(records.mapped('amount')), 0.0)
+            # Where no plan was ever closed, the orders are booked once there is
+            # one: only the billed part has to be kept somewhere else.
+            elsewhere += short if closed(month) else min(short, unrecorded.get(month, 0.0))
+        for month in set(owed) | set(unrecorded):
+            if month not in by_month:
+                elsewhere += unrecorded.get(month, 0.0)
+                if closed(month):
+                    elsewhere += owed.get(month, 0.0)
+
+        changed = False
+        for month in sorted(by_month):
+            records = by_month[month]
+            extra = min(max(sum(records.mapped('amount')) - needed[month], 0.0), elsewhere)
+            keep = needed[month] + extra
+            elsewhere -= extra
+            for commitment in records:
+                currency = commitment.company_id.currency_id
+                amount = min(commitment.amount, keep)
+                keep -= amount
+                if currency.is_zero(amount):
+                    commitment.action_release()
+                elif currency.compare_amounts(amount, commitment.amount):
+                    commitment.write({'amount': amount})
+                else:
+                    continue
+                changed = True
+        if changed:
+            # Closed plans are not refreshed by the commitment itself.
+            self.env['monthly.budget.line'].invalidate_model(
+                ['reserved_amount', 'used_amount', 'available_amount'])
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
+
+    @api.model
+    def _get_budget_billed_qty(self, order_line, invoice_lines):
+        """Quantity of ``order_line`` that is billed, for the unbilled reservation.
+
+        A vendor refund at (about) the billed unit price returns the goods or
+        reverses the bill: its quantity is billable again. A refund at a lower
+        unit price is a price reduction: it lowers the spend through its own
+        commitment and gives no quantity back."""
+        refunds = invoice_lines.filtered(lambda l: l.move_id.move_type == 'in_refund')
+        bills = invoice_lines - refunds
+        billed_qty = sum(bills.mapped('quantity'))
+        if not refunds:
+            return billed_qty
+        ordered_price = (order_line.price_subtotal / order_line.product_qty
+                         if order_line.product_qty else 0.0)
+        for refund in refunds:
+            if not refund.quantity:
+                continue
+            reference = [
+                bill.price_subtotal / bill.quantity for bill in bills
+                if bill.quantity > 0 and bill.currency_id == refund.currency_id
+            ]
+            if refund.currency_id == order_line.currency_id:
+                reference.append(ordered_price)
+            unit_price = refund.price_subtotal / refund.quantity
+            lowest = min(reference, default=0.0)
+            if not reference or unit_price >= lowest - abs(lowest) * REFUND_PRICE_TOLERANCE:
+                billed_qty -= refund.quantity
+        return billed_qty
 
     def _get_budget_document_orders(self):
         """POs whose unbilled amounts share one budget commitment with this PO.
@@ -727,7 +1005,7 @@ class PurchaseOrder(models.Model):
             return self
         siblings = self.sudo().search([
             ('company_id', '=', self.company_id.id),
-            ('state', 'in', ('purchase', 'done')),
+            ('state', 'in', ('to approve', 'purchase', 'done')),
             '|', '|',
             ('requisition_order', '=', req.name),
             ('pr_number', '=', req.name),
@@ -778,10 +1056,10 @@ class PurchaseOrder(models.Model):
         ], limit=1))
 
     def _is_counted_in_monthly_budget_reserve(self, plan):
-        """Return whether this PO already has an active monthly budget commitment.
+        """Return whether this PO already has an active monthly budget commitment
+        inside the period of ``plan``.
 
-        Checks for actual commitment records (reserved or used) rather than
-        relying on date-range membership alone, which could give false positives.
+        A reservation left in another month does not count for this plan.
         """
         self.ensure_one()
         plan_analytic_ids = plan.budget_line_ids.mapped('analytic_account_id').ids
@@ -793,6 +1071,47 @@ class PurchaseOrder(models.Model):
             ('analytic_account_id', 'in', plan_analytic_ids),
             ('budget_source', '=', 'monthly'),
             ('state', 'in', ('reserved', 'used')),
+            ('date', '>=', plan.date_from),
+            ('date', '<=', plan.date_to),
+        ], limit=1))
+
+    def _pr_covers_budget(self, plan, account_id):
+        """True when the source PR holds a reservation for this analytic inside
+        the period of ``plan`` that this order can rely on.
+
+        Once other orders of the PR are being bought, the PR reservation only
+        holds their unbilled amounts: a draft order then has to hold its own."""
+        self.ensure_one()
+        requisition = self._get_source_requisition()
+        if not requisition:
+            return False
+        if self.state in ('draft', 'sent'):
+            if requisition._get_linked_confirmed_pos():
+                return False
+            others = requisition._get_draft_order_reservations(account_id, exclude=self)
+            if others:
+                # Other draft orders already hold part of the request: rely on the
+                # PR only when what is left holds this order in full.
+                BudgetLine = self.env['monthly.budget.line']
+                own_amount = sum(
+                    amount
+                    for line in self.order_line
+                    for line_account_id, amount in extract_analytic_amounts(line, BudgetLine)
+                    if line_account_id == account_id
+                )
+                if self.company_id.currency_id.compare_amounts(
+                        requisition._get_requested_amount(account_id) - others,
+                        own_amount) < 0:
+                    return False
+        return bool(self.env['budget.commitment'].sudo().search([
+            ('document_model', '=', 'employee.purchase.requisition'),
+            ('document_id', '=', requisition.id),
+            ('analytic_account_id', '=', account_id),
+            ('budget_source', '=', 'monthly'),
+            ('state', 'in', ('reserved', 'used')),
+            ('amount', '>', 0),
+            ('date', '>=', plan.date_from),
+            ('date', '<=', plan.date_to),
         ], limit=1))
 
     def _get_source_requisition_id(self):
@@ -820,18 +1139,24 @@ class PurchaseOrder(models.Model):
         result = super().button_cancel()
         for order in self:
             prev_state = prev_states.get(order.id)
+            requisition = order._get_source_requisition()
             if prev_state == 'purchase':
                 order._release_monthly_analytic_budget_on_cancel()
-            else:
-                active_plans = find_active_monthly_plans(self.env, order.payment_date, order.company_id.id)
-                if active_plans and any(
-                    not order._has_active_source_requisition_for_plan(plan)
-                    for plan in active_plans
-                ) and prev_state in ('draft', 'sent', 'to approve'):
+            elif prev_state in ('draft', 'sent', 'to approve'):
+                # Only what this order holds itself: the PR reservation stays for
+                # the PR and its other orders.
+                released = order._release_own_reservations()
+                if released:
+                    # What this order had taken over goes back to its PR.
+                    order._settle_with_requisition()
+                if (prev_state == 'to approve' and requisition
+                        and not requisition._get_linked_confirmed_pos()):
                     order._release_monthly_analytic_budget_on_cancel()
+            if requisition:
+                requisition._rebalance_order_budgets()
         # Refresh materialized view after budget release
         try:
-            self.env['monthly.budget.report'].refresh_materialized_view()
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
         except Exception as e:
             _logger.warning('Could not refresh monthly_budget_report MV after PO cancel: %s', e)
         return result
@@ -874,6 +1199,11 @@ class PurchaseOrder(models.Model):
                         except Exception:
                             pass
 
+            # Other orders of the same PR keep their budget.
+            requisition = order._get_source_requisition()
+            if requisition:
+                requisition._rebalance_order_budgets()
+
     def _release_monthly_analytic_budget_on_cancel(self):
         """Re-open budget amounts when a confirmed PO is cancelled.
 
@@ -895,6 +1225,10 @@ class PurchaseOrder(models.Model):
 
         identities = {(self._name, self.id), self._get_budget_document_identity()}
         for document_model, document_id in identities:
+            if document_model == 'employee.purchase.requisition':
+                # The other orders of the PR keep what cannot be booked again.
+                self.env[document_model].sudo().browse(document_id)._release_before_rebooking()
+                continue
             engine.release_budget({
                 'budget_source': 'monthly',
                 'document_model': document_model,

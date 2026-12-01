@@ -226,8 +226,6 @@ class AccountMove(models.Model):
 
             target_date = move._get_bill_target_date()
             if not target_date:
-                if move.state == 'posted':
-                    move._release_monthly_bill_commitments_for_document(states=('reserved',))
                 continue
 
             analytic_totals = move._get_monthly_bill_analytic_totals()
@@ -235,13 +233,10 @@ class AccountMove(models.Model):
             grouped_totals, _ignored_totals = split_analytic_totals_by_plan(
                 self.env, target_date, move.company_id.id, analytic_totals,
             )
+            if move.state == 'posted':
+                move._keep_monthly_bill_usage(target_date, analytic_totals)
+
             if not grouped_totals:
-                if move.state == 'posted':
-                    # Nothing to consume: no confirmed plan for the due date, or the
-                    # analytic amounts net to zero (deposit offset). The reservation
-                    # made while the bill was a draft would otherwise stay forever
-                    # (2.06M stale on prod, 2026-11).
-                    move._release_monthly_bill_commitments_for_document(states=('reserved',))
                 continue
 
             # Draft bills → reserved commitment; Posted bills → used commitment
@@ -319,6 +314,22 @@ class AccountMove(models.Model):
 
         return False
 
+    def _get_monthly_bill_budgeted_accounts(self, target_date):
+        """Analytic accounts of this bill that have a budget line in any plan
+        covering ``target_date``."""
+        self.ensure_one()
+        BudgetLine = self.env['monthly.budget.line']
+        grouped_totals, _ignored_totals = split_analytic_totals_by_plan(
+            self.env, target_date, self.company_id.id, self._get_monthly_bill_analytic_totals(),
+        )
+        return {
+            account_id
+            for plan, plan_totals in grouped_totals
+            for account_id, amount in plan_totals.items()
+            if amount and BudgetLine._find_budget_line(
+                plan, {'analytic_account_id': account_id}, log_fallback=False)
+        }
+
     def _sync_monthly_bill_reservation(self, plan, analytic_totals, target_date):
         """Keep draft direct bills as reserved commitments (upsert — no duplicate creation)."""
         BudgetLine = self.env['monthly.budget.line']
@@ -380,17 +391,22 @@ class AccountMove(models.Model):
                     'note': note,
                 })
 
-        # Release stale commitments for analytics that are no longer on this bill
-        if processed_account_ids is not None:
-            stale = Commitment.search([
-                ('document_model', '=', self._name),
-                ('document_id', '=', self.id),
-                ('budget_source', '=', 'monthly'),
-                ('state', 'in', ('reserved', 'used')),
-                ('analytic_account_id', 'not in', list(processed_account_ids)),
-            ])
-            if stale:
-                stale.action_release()
+        # Release stale commitments for analytics that are no longer on this bill.
+        # This runs once per plan, so accounts booked in the other plans of the
+        # same month must be kept.
+        keep_account_ids = processed_account_ids | self._get_monthly_bill_budgeted_accounts(target_date)
+        if self.posted_before:
+            # Reset to draft: what it spends stays booked until it is posted again.
+            keep_account_ids |= self._get_monthly_bill_spent_accounts()
+        stale = Commitment.search([
+            ('document_model', '=', self._name),
+            ('document_id', '=', self.id),
+            ('budget_source', '=', 'monthly'),
+            ('state', 'in', ('reserved', 'used')),
+            ('analytic_account_id', 'not in', list(keep_account_ids)),
+        ])
+        if stale:
+            stale.action_release()
 
         plan._refresh_budget_snapshot(refresh_report=True)
 
@@ -454,19 +470,88 @@ class AccountMove(models.Model):
                     'note': note,
                 })
 
-        # Release stale commitments for analytics that are no longer on this bill
-        if processed_account_ids is not None:
-            stale = Commitment.search([
-                ('document_model', '=', self._name),
-                ('document_id', '=', self.id),
-                ('budget_source', '=', 'monthly'),
-                ('state', 'in', ('reserved', 'used')),
-                ('analytic_account_id', 'not in', list(processed_account_ids)),
-            ])
-            if stale:
-                stale.action_release()
+        # Release stale commitments for analytics that are no longer on this bill.
+        # What the bill spends outside this plan is booked by another plan, or kept
+        # by _keep_monthly_bill_usage().
+        keep_account_ids = processed_account_ids | self._get_monthly_bill_spent_accounts()
+        stale = Commitment.search([
+            ('document_model', '=', self._name),
+            ('document_id', '=', self.id),
+            ('budget_source', '=', 'monthly'),
+            ('state', 'in', ('reserved', 'used')),
+            ('analytic_account_id', 'not in', list(keep_account_ids)),
+        ])
+        if stale:
+            stale.action_release()
 
         plan._refresh_budget_snapshot(refresh_report=True)
+
+    def _get_monthly_bill_spent_accounts(self, analytic_totals=None):
+        """Analytic accounts on which this bill spends, or gives back, an amount."""
+        self.ensure_one()
+        if analytic_totals is None:
+            analytic_totals = self._get_monthly_bill_analytic_totals()
+        currency = self.company_id.currency_id
+        return {
+            account_id for account_id, amount in analytic_totals.items()
+            if not currency.is_zero(amount)
+        }
+
+    def _keep_monthly_bill_usage(self, target_date, analytic_totals):
+        """A posted bill never loses its booking while it spends on the analytic.
+
+        Where the due date cannot be booked (closed plan, no plan or no budget
+        line) the existing booking is the only record of the expense: it becomes
+        'used' on the due date. Analytics no longer on the bill, or netting to
+        zero (deposit offset), are released; what moved to another analytic of a
+        closed month is recorded there, since no resync would do it later."""
+        self.ensure_one()
+        Commitment = self.env['budget.commitment'].sudo()
+        active = Commitment.search([
+            ('document_model', '=', self._name),
+            ('document_id', '=', self.id),
+            ('budget_source', '=', 'monthly'),
+            ('state', 'in', ('reserved', 'used')),
+        ], order='id')
+        if not active:
+            return
+        spent = self._get_monthly_bill_spent_accounts(analytic_totals)
+        off_bill = active.filtered(lambda c: c.analytic_account_id.id not in spent)
+        released = off_bill
+        changed = Commitment.browse()
+        Impact = self.env['monthly.budget.impact']
+        for account_id in spent - self._get_monthly_bill_budgeted_accounts(target_date):
+            records = active.filtered(
+                lambda c: c.analytic_account_id.id == account_id
+            ).sorted(lambda c: (c.state != 'used', c.id))
+            analytic = self.env['account.analytic.account'].browse(account_id)
+            amount = analytic_totals[account_id]
+            vals = {
+                'state': 'used', 'date': target_date, 'amount': amount,
+                'note': 'Consumed by Bill %s - %s (no open budget on the due date)' % (
+                    self.name, analytic.name),
+            }
+            if not records:
+                if off_bill and Impact._budget_line(
+                        analytic, target_date, self.company_id, states=('closed',)):
+                    changed |= Commitment.create(dict(
+                        vals, budget_source='monthly', document_model=self._name,
+                        document_id=self.id, analytic_account_id=account_id,
+                        company_id=self.company_id.id))
+                continue
+            kept = records[:1]
+            released |= records[1:]
+            if (kept.state != 'used' or kept.date != target_date
+                    or self.company_id.currency_id.compare_amounts(kept.amount, amount)):
+                kept.write(vals)
+                changed |= kept
+        if released:
+            released.action_release()
+        if released or changed:
+            # Closed plans are not refreshed by the commitment itself.
+            self.env['monthly.budget.line'].invalidate_model(
+                ['reserved_amount', 'used_amount', 'available_amount'])
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
 
     def _release_monthly_bill_budget(self, plan, analytic_totals, target_date):
         BudgetLine = self.env['monthly.budget.line']

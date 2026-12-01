@@ -293,7 +293,7 @@ class MonthlyBudgetPlan(models.Model):
         ])
         if refresh_report:
             try:
-                self.env['monthly.budget.report'].refresh_materialized_view()
+                self.env['monthly.budget.report'].schedule_materialized_view_refresh()
             except Exception as e:
                 _logger.warning(
                     'Could not refresh budget report MV after budget snapshot refresh: %s',
@@ -330,7 +330,7 @@ class MonthlyBudgetPlan(models.Model):
 
             pr_names = [name for name in prs.mapped('name') if name]
             confirmed_pos = PurchaseOrder.search([
-                ('state', 'in', ['purchase', 'done']),
+                ('state', 'in', ['to approve', 'purchase', 'done']),
                 ('company_id', '=', plan.company_id.id),
                 '|', '|',
                 ('requisition_order', 'in', pr_names),
@@ -360,6 +360,11 @@ class MonthlyBudgetPlan(models.Model):
                         plan, {'analytic_account_id': account_id}, log_fallback=False
                     )
                     if not budget_line:
+                        continue
+
+                    # Draft orders already hold part of this amount themselves.
+                    amount -= pr._get_draft_order_reservations(account_id)
+                    if plan.company_id.currency_id.compare_amounts(amount, 0.0) <= 0:
                         continue
 
                     used_commitment = Commitment.search([
@@ -439,8 +444,12 @@ class MonthlyBudgetPlan(models.Model):
                      '&', ('date_order', '>=', plan_start),
                           ('date_order', '<=', plan_end),
             ])
-            if not pos:
-                continue
+            pos |= PurchaseOrder.search([
+                ('state', '=', 'to approve'),
+                ('company_id', '=', plan.company_id.id),
+                ('payment_date', '>=', plan.date_from),
+                ('payment_date', '<=', plan.date_to),
+            ]).filtered(lambda po: po._get_source_requisition())
 
             for po in pos:
                 document_model, document_id = po._get_budget_document_identity()
@@ -481,8 +490,6 @@ class MonthlyBudgetPlan(models.Model):
             for po in rfqs:
                 po_date = po.payment_date or (po.date_order.date() if po.date_order else False)
                 if not po_date or not (plan.date_from <= po_date <= plan.date_to):
-                    continue
-                if po._has_active_source_requisition_for_plan(plan):
                     continue
                 before = self.env['budget.commitment'].sudo().search_count([
                     ('document_model', '=', po._name),
@@ -665,7 +672,7 @@ class MonthlyBudgetPlan(models.Model):
         self.write({'state': 'closed'})
         # Refresh materialized view on plan close
         try:
-            self.env['monthly.budget.report'].refresh_materialized_view()
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
         except Exception as e:
             _logger.warning('Could not refresh budget report MV after plan close: %s', e)
 
@@ -925,7 +932,7 @@ class MonthlyBudgetPlan(models.Model):
 
         # Single MV refresh at the end (not per-plan)
         try:
-            self.env['monthly.budget.report'].refresh_materialized_view()
+            self.env['monthly.budget.report'].schedule_materialized_view_refresh()
         except Exception as e:
             _logger.warning('Cron MV refresh failed: %s', e)
 

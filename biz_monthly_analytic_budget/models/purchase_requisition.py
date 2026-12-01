@@ -8,6 +8,7 @@ from odoo.exceptions import UserError, ValidationError
 
 from .budget_utils import (
     RESERVED_PR_STATES,
+    SETTLING_KEY,
     collect_analytic_ids_from_lines,
     extract_analytic_amounts,
     find_active_monthly_plans,
@@ -256,6 +257,8 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
                         ('analytic_account_id', '=', account_id),
                         ('budget_source', '=', 'monthly'),
                         ('state', 'in', ('reserved', 'used')),
+                        ('date', '>=', plan.date_from),
+                        ('date', '<=', plan.date_to),
                     ], limit=1)
                     already_committed = budget_line.reserved_amount + budget_line.used_amount
                     total_after = already_committed if active_commitment else already_committed + pr_amt
@@ -410,6 +413,10 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
         if 'payment_date' in vals:
             for rec in self:
                 if rec.state in RESERVED_PR_STATES and prev_states.get(rec.id) == rec.state:
+                    # When the orders are about to follow the new date, they are
+                    # settled after that sync, not before.
+                    if not self.env.context.get('skip_expected_payment_sync'):
+                        rec = rec.with_context(**{SETTLING_KEY: True})
                     rec._reserve_monthly_analytic_budget()
         # Sync expected payment to linked POs (and cascade to Bills via PO)
         if 'payment_date' in vals and not self.env.context.get('skip_expected_payment_sync'):
@@ -436,7 +443,8 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
             ('pr_number', '=', self.name),
             ('origin', '=', self.name),
         ])
-        for po in linked_pos:
+        # Settle once after every order has moved, not after each of them.
+        for po in linked_pos.with_context(**{SETTLING_KEY: True}):
             po.with_context(skip_expected_payment_sync=True).write({
                 'payment_date': self.payment_date,
                 'payment_date_manual': self.payment_date,
@@ -448,6 +456,10 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
             po._reserve_monthly_budget_for_direct_rfq()
             if po.state in ('purchase', 'done'):
                 po._consume_monthly_analytic_budget()
+        if (not self.env.context.get(SETTLING_KEY)
+                and linked_pos.filtered(lambda po: po.state in ('draft', 'sent'))
+                and not self._get_linked_confirmed_pos()):
+            self._settle_order_budgets()
 
     def _check_monthly_analytic_budget(self):
         """Verify each PR line's analytic distribution has sufficient monthly budget."""
@@ -461,8 +473,9 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
             ('document_type', '=', 'pr'),
             ('ref_pr_id', '=', self.id),
             ('state', '=', 'approved'),
-        ], limit=1)
-        if approved:
+        ])
+        # An approval only counts for the budget month / plan it was given for.
+        if any(request._covers_document(self) for request in approved):
             return  # Bypass budget check – approved
 
         analytic_totals = {}
@@ -501,6 +514,8 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
                     ('analytic_account_id', '=', account_id),
                     ('budget_source', '=', 'monthly'),
                     ('state', 'in', ('reserved', 'used')),
+                    ('date', '>=', plan.date_from),
+                    ('date', '<=', plan.date_to),
                 ], limit=1)
 
                 if not active_commitment:
@@ -575,6 +590,7 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
         if not grouped_totals:
             return
 
+        shared = False
         for plan, plan_totals in grouped_totals:
             BudgetLine._lock_budget_lines(list(plan_totals.keys()), plan.id)
             plan._refresh_budget_snapshot(refresh_report=False)
@@ -588,22 +604,23 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
                 if not budget_line:
                     continue
 
-                # A linked PO already owns the reservation for this analytic once it
-                # has taken over (consumed) the budget commitment. Re-reserving here
-                # (e.g. triggered by a payment_date sync write) would double-count
-                # the same amount on both the PR and the PO. Skip and release any
-                # stale PR-side commitment instead.
-                if self._has_linked_po_commitment(account_id):
-                    stale = self.env['budget.commitment'].sudo().search([
-                        ('document_model', '=', self._name),
-                        ('document_id', '=', self.id),
-                        ('analytic_account_id', '=', account_id),
-                        ('budget_source', '=', 'monthly'),
-                        ('state', '=', 'reserved'),
-                    ])
-                    if stale:
-                        stale.action_release()
-                    continue
+                # Draft orders booking their own amount leave the PR with the rest:
+                # the part not ordered yet stays reserved here.
+                held = self._get_draft_order_reservations(account_id)
+                if held:
+                    shared = True
+                    total_amt = max(total_amt - held, 0.0)
+                    if self.company_id.currency_id.is_zero(total_amt):
+                        stale = self.env['budget.commitment'].sudo().search([
+                            ('document_model', '=', self._name),
+                            ('document_id', '=', self.id),
+                            ('analytic_account_id', '=', account_id),
+                            ('budget_source', '=', 'monthly'),
+                            ('state', '=', 'reserved'),
+                        ])
+                        if stale:
+                            stale.action_release()
+                        continue
 
                 commitments = self.env['budget.commitment'].sudo().search([
                     ('document_model', '=', self._name),
@@ -637,41 +654,125 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
                 )
 
             plan._refresh_budget_snapshot(refresh_report=True)
+        if shared and not self.env.context.get(SETTLING_KEY):
+            # Draft orders the PR can no longer carry need their own reservation.
+            self._settle_order_budgets()
 
-    def _get_linked_confirmed_pos(self):
-        """Confirmed / done POs whose source requisition is this PR."""
+    def _get_linked_confirmed_pos(self, states=('to approve', 'purchase', 'done')):
+        """POs of this PR that are being bought (their amounts are filed under the
+        PR reservation), or in the given ``states``."""
         self.ensure_one()
         POs = self.env['purchase.order'].sudo().search([
             ('company_id', '=', self.company_id.id),
-            ('state', 'in', ('purchase', 'done')),
+            ('state', 'in', tuple(states)),
             '|', '|',
             ('requisition_order', '=', self.name),
             ('pr_number', '=', self.name),
             ('origin', '=', self.name),
         ])
-        return POs.filtered(lambda po: po._get_source_requisition() == self)
+        # ``requisition_order`` is the first reference _get_source_requisition()
+        # tries: when it names this PR no further lookup is needed.
+        return POs.filtered(
+            lambda po: (po.requisition_order or '').strip() == self.name
+            or po._get_source_requisition() == self)
 
-    def _has_linked_po_commitment(self, account_id):
-        """True when a PO linked to this PR already holds an active monthly
-        commitment for the given analytic account (i.e. the PO has taken over
-        ownership of the reservation)."""
+    def _reserve_uncovered_draft_orders(self):
+        """Draft orders reserve their own budget where the PR cannot hold it
+        for them. Orders the PR still covers are left as they are."""
+        for requisition in self:
+            orders = requisition._get_linked_confirmed_pos(states=('draft', 'sent'))
+            orders.sudo()._reserve_monthly_budget_for_direct_rfq()
+
+    def _rebalance_order_budgets(self):
+        """After an order of the PR was cancelled: orders being bought share the
+        PR reservation again, draft orders hold what the PR cannot."""
+        for requisition in self:
+            confirmed = requisition._get_linked_confirmed_pos()
+            if confirmed:
+                confirmed[:1]._consume_monthly_analytic_budget()
+        self._reserve_uncovered_draft_orders()
+
+    def _release_before_rebooking(self):
+        """Release the reservations of this PR before its bought orders are booked
+        again. A month that cannot be booked now (no confirmed budget line, e.g. a
+        closed plan) keeps what it still has to show for those orders and their
+        bills: once released, it could not be booked again."""
         self.ensure_one()
-        POs = self.env['purchase.order'].sudo().search([
-            ('company_id', '=', self.company_id.id),
-            '|', '|',
-            ('requisition_order', '=', self.name),
-            ('pr_number', '=', self.name),
-            ('origin', '=', self.name),
-        ])
-        if not POs:
-            return False
-        return bool(self.env['budget.commitment'].sudo().search([
+        Impact = self.env['monthly.budget.impact']
+        PurchaseOrder = self.env['purchase.order'].sudo()
+        orders = self._get_linked_confirmed_pos()
+        commitments = self.env['budget.commitment'].sudo().search([
+            ('document_model', '=', self._name),
+            ('document_id', '=', self.id),
+            ('budget_source', '=', 'monthly'),
+            ('state', 'in', ('reserved', 'used')),
+        ], order='id')
+        unbookable = commitments.filtered(
+            lambda c: orders and c.state == 'reserved' and not Impact._budget_line(
+                c.analytic_account_id, c.date, c.company_id))
+        if commitments - unbookable:
+            (commitments - unbookable).action_release()
+
+        owed = {}  # {account_id: {month: unbilled amount}}
+        for order in orders:
+            target_date = order._get_budget_target_date()
+            if not target_date:
+                continue
+            month = (target_date.year, target_date.month)
+            for account_id, amount in order._get_unbilled_amounts().items():
+                months = owed.setdefault(account_id, {})
+                months[month] = months.get(month, 0.0) + amount
+        for analytic in unbookable.analytic_account_id:
+            PurchaseOrder._trim_unbookable_reservations(
+                unbookable.filtered(lambda c: c.analytic_account_id == analytic),
+                owed.get(analytic.id, {}),
+                PurchaseOrder._get_unrecorded_billed_amounts(orders, analytic.id))
+
+    def _get_draft_order_reservations(self, account_id, exclude=None):
+        """Amount of ``account_id`` that draft orders of this PR book themselves."""
+        self.ensure_one()
+        orders = self._get_linked_confirmed_pos(states=('draft', 'sent'))
+        if exclude:
+            orders -= exclude
+        if not orders:
+            return 0.0
+        return sum(self.env['budget.commitment'].sudo().search([
             ('document_model', '=', 'purchase.order'),
-            ('document_id', 'in', POs.ids),
+            ('document_id', 'in', orders.ids),
             ('analytic_account_id', '=', account_id),
             ('budget_source', '=', 'monthly'),
             ('state', 'in', ('reserved', 'used')),
-        ], limit=1))
+        ]).mapped('amount'))
+
+    def _get_requested_amount(self, account_id):
+        """Amount of ``account_id`` requested by the PR lines."""
+        self.ensure_one()
+        BudgetLine = self.env['monthly.budget.line']
+        return sum(
+            amount
+            for line in self.requisition_order_ids
+            for line_account_id, amount in extract_analytic_amounts(line, BudgetLine)
+            if line_account_id == account_id
+        )
+
+    def _settle_order_budgets(self):
+        """While nothing is being bought, make the PR reservation and the draft
+        orders' own reservations agree, so the request is held once."""
+        self.ensure_one()
+        requisition = self.with_context(**{SETTLING_KEY: True})
+        orders = requisition._get_linked_confirmed_pos(states=('draft', 'sent')).sudo()
+        # An order that starts booking its own amount shrinks what the PR holds,
+        # which can leave another order uncovered: repeat until nothing changes.
+        for _round in range(len(orders) + 1):
+            if requisition.state in RESERVED_PR_STATES:
+                requisition._reserve_monthly_analytic_budget()
+            before = orders._get_own_reservation_snapshot()
+            orders._reserve_monthly_budget_for_direct_rfq()
+            if orders._get_own_reservation_snapshot() == before:
+                break
+        else:
+            if requisition.state in RESERVED_PR_STATES:
+                requisition._reserve_monthly_analytic_budget()
 
     def action_head_cancel(self):
         """Release monthly budget reservations when head cancels PR."""
@@ -697,17 +798,13 @@ class EmployeePurchaseRequisitionMonthly(models.Model):
     def _release_monthly_analytic_budget(self):
         """Release previously reserved monthly budget amounts."""
         self.ensure_one()
-        engine = self.env['budget.engine'].sudo()
-        document_model = self._name
-        document_id = self.id
-        # Release all commitment records for this document
-        engine.release_budget({
-            'budget_source': 'monthly',
-            'document_model': document_model,
-            'document_id': document_id,
-            'amount': 0,
-            'company_id': self.company_id.id,
-        })
+        self._release_before_rebooking()
+
+        # Confirmed orders still have to be billed: their unbilled amounts stay
+        # reserved under this PR, whatever happened to the PR itself.
+        confirmed = self._get_linked_confirmed_pos()
+        if confirmed:
+            confirmed[:1]._consume_monthly_analytic_budget()
 
         for plan in find_active_monthly_plans(self.env, self.payment_date, self.company_id.id):
             plan._refresh_budget_snapshot(refresh_report=True)

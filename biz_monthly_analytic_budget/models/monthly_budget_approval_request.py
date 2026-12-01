@@ -112,6 +112,16 @@ class BuzMonthlyBudgetApprovalRequest(models.Model):
         help='Active monthly budget plan at the time of request.',
     )
 
+    approved_plan_ids = fields.Many2many(
+        'monthly.budget.plan',
+        'buz_budget_request_approved_plan_rel', 'request_id', 'plan_id',
+        string='Approved Plans',
+        copy=False,
+        readonly=True,
+        help='Plans of the document when the request was approved. The approval '
+             'only counts while the document stays inside them.',
+    )
+
     document_ref = fields.Char(
         string='Document',
         compute='_compute_document_ref',
@@ -132,6 +142,72 @@ class BuzMonthlyBudgetApprovalRequest(models.Model):
                 'company_id': False,
             })
         return sequence
+
+    # ── Validity of an approval ──────────────────────────────────
+
+    def _source_document(self):
+        self.ensure_one()
+        return {'pr': self.ref_pr_id, 'po': self.ref_po_id,
+                'bill': self.ref_bill_id}.get(self.document_type)
+
+    @api.model
+    def _document_plans(self, document, target_date):
+        """Confirmed plans the analytics of ``document`` fall into on ``target_date``."""
+        if not document or not target_date:
+            return self.env['monthly.budget.plan']
+        lines = {
+            'purchase.order': lambda d: d.order_line,
+            'employee.purchase.requisition': lambda d: d.requisition_order_ids,
+            'account.move': lambda d: d.invoice_line_ids,
+        }[document._name](document)
+        totals = {}
+        for line in lines:
+            for account_id, amount in extract_analytic_amounts(line):
+                totals[account_id] = totals.get(account_id, 0.0) + amount
+        grouped, _ignored = split_analytic_totals_by_plan(
+            self.env, target_date, document.company_id.id, totals)
+        plans = self.env['monthly.budget.plan']
+        for plan, _plan_totals in grouped:
+            plans |= plan
+        return plans
+
+    def _covers_document(self, document, target_date=None):
+        """Whether this approval is still valid for ``document`` on ``target_date``
+        (its expected payment date by default).
+
+        Requests approved before ``approved_plan_ids`` existed are matched on the
+        month of their plan; without any plan they stay valid, as before.
+        """
+        self.ensure_one()
+        request = self.sudo()
+        if target_date is None:
+            target_date = (document.invoice_date_due if document._name == 'account.move'
+                           else document.payment_date)
+        approved = request.approved_plan_ids
+        reference = approved or request.plan_id
+        if not reference:
+            return True
+        if not target_date:
+            return False
+        months = {(plan.date_from.year, plan.date_from.month) for plan in reference}
+        if (target_date.year, target_date.month) not in months:
+            return False
+        if approved:
+            return not (self._document_plans(document, target_date) - approved)
+        return True
+
+    def write(self, vals):
+        result = super().write(vals)
+        if vals.get('state') == 'approved':
+            for request in self.filtered(lambda r: not r.approved_plan_ids):
+                document = request._source_document()
+                date = document and (
+                    document.invoice_date_due if document._name == 'account.move'
+                    else document.payment_date)
+                plans = self._document_plans(document, date) | request.plan_id
+                if plans:
+                    request.sudo().approved_plan_ids = [(6, 0, plans.ids)]
+        return result
 
     @api.depends('ref_pr_id', 'ref_po_id', 'ref_bill_id', 'document_type')
     def _compute_document_ref(self):
@@ -402,7 +478,6 @@ class BuzMonthlyBudgetApprovalRequest(models.Model):
 
         for plan, plan_totals in grouped_totals:
             affected_plan_ids.add(plan.id)
-            has_pr = doc._has_active_source_requisition_for_plan(plan) if self.document_type == 'po' else False
             po_already_reserved = doc._is_counted_in_monthly_budget_reserve(plan) if self.document_type == 'po' else False
             for account_id, amt in plan_totals.items():
                 analytic = AnalyticAccount.browse(account_id)
@@ -413,7 +488,8 @@ class BuzMonthlyBudgetApprovalRequest(models.Model):
                     continue
                 limit_amt += bl.budget_amount
                 used += bl.used_amount
-                if self.document_type == 'po' and not has_pr and not po_already_reserved:
+                if (self.document_type == 'po' and not po_already_reserved
+                        and not doc._pr_covers_budget(plan, account_id)):
                     reserved += bl.reserved_amount + amt
                 else:
                     reserved += bl.reserved_amount
@@ -433,8 +509,10 @@ class BuzMonthlyBudgetApprovalRequest(models.Model):
             'amount_limit': limit_amt,
             'amount_overage': overage,
             'budget_line_name': ', '.join(budget_line_names) or self.budget_line_name,
-            'plan_id': primary_plan.id if primary_plan else self.plan_id.id,
         }
+        # The plan of a decided request is part of the decision: keep it.
+        if self.state == 'pending':
+            vals['plan_id'] = primary_plan.id if primary_plan else self.plan_id.id
         return vals, affected_plan_ids
 
     def _refresh_amounts_from_source_document(self):
