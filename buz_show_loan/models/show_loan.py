@@ -200,6 +200,10 @@ class ShowLoanLine(models.Model):
     product_id = fields.Many2one('product.product', required=True, check_company=True)
     description = fields.Char(string='Description')
     analytic_distribution = fields.Json(string='Analytic Distribution')
+    analytic_precision = fields.Integer(
+        store=False,
+        default=lambda self: self.env['decimal.precision'].precision_get('Percentage Analytic'),
+    )
     uom_id = fields.Many2one('uom.uom', required=True)
     qty_requested = fields.Float(string='Demand', required=True, digits='Product Unit of Measure')
     move_ids = fields.One2many('stock.move', 'show_loan_line_id')
