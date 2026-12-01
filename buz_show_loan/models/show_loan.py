@@ -33,16 +33,34 @@ class ShowLoan(models.Model):
     origin = fields.Char(string='Source Document')
     tag_ids = fields.Many2many('buz.picking.tag', string='Tags')
     analytic_auto_sync = fields.Boolean(string='Auto Sync Analytic', default=True)
+    carrier_id = fields.Many2one('delivery.carrier', string='Carrier', check_company=True)
+    move_type = fields.Selection([
+        ('direct', 'As soon as possible'),
+        ('one', 'When all products are ready'),
+    ], string='Shipping Policy', default='direct', required=True)
+    user_id = fields.Many2one('res.users', string='Responsible', default=lambda self: self.env.user)
+    employee_id = fields.Many2one('hr.employee', related='user_id.employee_id', readonly=True)
+    department_id = fields.Many2one('hr.department', related='employee_id.department_id', readonly=True)
     line_ids = fields.One2many('buz.show.loan.line', 'loan_id', string='Products', copy=True)
     picking_id = fields.Many2one('stock.picking', readonly=True, copy=False, check_company=True)
     picking_ids = fields.One2many('stock.picking', 'show_loan_id', string='Transfers')
+    carrier_tracking_ref = fields.Char(string='Tracking Reference',
+                                       related='picking_id.carrier_tracking_ref', readonly=True)
+    weight = fields.Float(string='Weight', related='picking_id.weight', readonly=True)
+    shipping_weight = fields.Float(string='Weight for shipping',
+                                   related='picking_id.shipping_weight', readonly=True)
+    weight_uom_name = fields.Char(related='picking_id.weight_uom_name', readonly=True)
+    group_id = fields.Many2one('procurement.group', string='Procurement Group',
+                               related='picking_id.group_id', readonly=True)
+    batch_id = fields.Many2one('stock.picking.batch', string='Batch Transfer',
+                               related='picking_id.batch_id', readonly=True)
     state = fields.Selection([('draft', 'Draft'), ('confirmed', 'Confirmed'),
                               ('cancel', 'Cancelled')], default='draft', readonly=True, tracking=True)
 
     def write(self, vals):
         protected = {'company_id', 'partner_id', 'picking_type_id', 'requisition_order',
                      'location_dest_id', 'scheduled_date', 'origin', 'tag_ids',
-                     'analytic_auto_sync', 'line_ids'}
+                     'analytic_auto_sync', 'carrier_id', 'move_type', 'user_id', 'line_ids'}
         if protected.intersection(vals) and any(loan.state != 'draft' for loan in self):
             raise UserError(_('A confirmed loan cannot be edited.'))
         return super().write(vals)
@@ -104,10 +122,14 @@ class ShowLoan(models.Model):
             'scheduled_date': self.scheduled_date,
             'origin': self.origin or False,
             'tag_ids': [Command.set(self.tag_ids.ids)],
+            'carrier_id': self.carrier_id.id or False,
+            'move_type': self.move_type,
             'show_loan_id': self.id,
             'show_loan_role': 'loan',
             'move_ids_without_package': move_commands,
         }
+        if self.user_id:
+            picking_vals['user_id'] = self.user_id.id
         for field_name in ('requisition_order', 'analytic_auto_sync'):
             if field_name in self.env['stock.picking']._fields:
                 picking_vals[field_name] = self[field_name]

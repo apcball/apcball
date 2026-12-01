@@ -188,3 +188,44 @@ class TestShowLoan(TransactionCase):
         with self.assertRaises(ValidationError):
             loan.action_confirm()
         self.assertFalse(loan.picking_id)
+
+    def test_additional_info_flows_to_and_from_bg(self):
+        carrier_product = self.env['product.product'].create({
+            'name': 'Show Loan Shipping', 'type': 'service',
+        })
+        carrier = self.env['delivery.carrier'].create({
+            'name': 'Show Loan Carrier', 'delivery_type': 'fixed',
+            'product_id': carrier_product.id, 'fixed_price': 0,
+        })
+        responsible = self.env['res.users'].create({
+            'name': 'Show Loan Responsible', 'login': 'show_loan_responsible',
+            'groups_id': [Command.link(self.env.ref('stock.group_stock_user').id)],
+        })
+        department = self.env['hr.department'].create({'name': 'Showroom'})
+        employee = self.env['hr.employee'].create({
+            'name': 'Show Loan Employee', 'user_id': responsible.id,
+            'department_id': department.id,
+        })
+        loan = self._loan(carrier_id=carrier.id, move_type='one', user_id=responsible.id)
+        self.assertEqual(loan.employee_id, employee)
+        self.assertEqual(loan.department_id, department)
+        loan.action_confirm()
+        picking = loan.picking_id
+        self.assertEqual(picking.carrier_id, carrier)
+        self.assertEqual(picking.move_type, 'one')
+        self.assertEqual(picking.user_id, responsible)
+        picking.carrier_tracking_ref = 'TRACK-001'
+        self.assertEqual(loan.carrier_tracking_ref, 'TRACK-001')
+        group = self.env['procurement.group'].create({'name': 'Show Loan Group'})
+        picking.move_ids.group_id = group
+        self.assertEqual(loan.group_id, group)
+        batch = self.env['stock.picking.batch'].create({'name': 'SHOW/BATCH/001'})
+        picking.batch_id = batch
+        self.assertEqual(loan.batch_id, batch)
+        self.product.weight = 2.0
+        self._done(picking, 5)
+        self.assertEqual(loan.weight, picking.weight)
+        self.assertEqual(loan.shipping_weight, picking.shipping_weight)
+        self.assertTrue(loan.weight_uom_name)
+        with self.assertRaises(UserError):
+            loan.write({'move_type': 'direct'})
