@@ -74,6 +74,27 @@ class ShowLoan(models.Model):
                 or dest.company_id not in (self.company_id, False)):
             raise ValidationError(_('Select a different internal loan location in this company.'))
 
+        move_has_analytic = 'analytic_distribution' in self.env['stock.move']._fields
+        if not move_has_analytic and any(line.analytic_distribution for line in self.line_ids):
+            raise ValidationError(_('Analytic Distribution on transfers requires stock analytic support.'))
+        move_commands = []
+        for line in self.line_ids:
+            description = line.description or line.product_id.name
+            move_vals = {
+                'name': description,
+                'description_picking': description,
+                'product_id': line.product_id.id,
+                'product_uom': line.uom_id.id,
+                'product_uom_qty': line.qty_requested,
+                'location_id': source.id,
+                'location_dest_id': dest.id,
+                'company_id': self.company_id.id,
+                'show_loan_line_id': line.id,
+            }
+            if move_has_analytic:
+                move_vals['analytic_distribution'] = line.analytic_distribution or False
+            move_commands.append(Command.create(move_vals))
+
         picking_vals = {
             'picking_type_id': picking_type.id,
             'company_id': self.company_id.id,
@@ -85,16 +106,7 @@ class ShowLoan(models.Model):
             'tag_ids': [Command.set(self.tag_ids.ids)],
             'show_loan_id': self.id,
             'show_loan_role': 'loan',
-            'move_ids_without_package': [Command.create({
-                'name': line.product_id.display_name,
-                'product_id': line.product_id.id,
-                'product_uom': line.uom_id.id,
-                'product_uom_qty': line.qty_requested,
-                'location_id': source.id,
-                'location_dest_id': dest.id,
-                'company_id': self.company_id.id,
-                'show_loan_line_id': line.id,
-            }) for line in self.line_ids],
+            'move_ids_without_package': move_commands,
         }
         for field_name in ('requisition_order', 'analytic_auto_sync'):
             if field_name in self.env['stock.picking']._fields:
@@ -143,10 +155,13 @@ class ShowLoanLine(models.Model):
     loan_id = fields.Many2one('buz.show.loan', required=True, ondelete='cascade')
     company_id = fields.Many2one(related='loan_id.company_id', store=True)
     product_id = fields.Many2one('product.product', required=True, check_company=True)
+    description = fields.Char(string='Description')
+    analytic_distribution = fields.Json(string='Analytic Distribution')
     uom_id = fields.Many2one('uom.uom', required=True)
-    qty_requested = fields.Float(string='Loan Quantity', required=True, digits='Product Unit of Measure')
+    qty_requested = fields.Float(string='Demand', required=True, digits='Product Unit of Measure')
     move_ids = fields.One2many('stock.move', 'show_loan_line_id')
-    qty_issued = fields.Float(compute='_compute_quantities', digits='Product Unit of Measure')
+    qty_issued = fields.Float(string='Quantity', compute='_compute_quantities',
+                              digits='Product Unit of Measure')
     qty_returned = fields.Float(compute='_compute_quantities', digits='Product Unit of Measure')
     qty_available = fields.Float(compute='_compute_quantities', digits='Product Unit of Measure')
 
@@ -154,6 +169,7 @@ class ShowLoanLine(models.Model):
     def _onchange_product_id(self):
         if self.product_id:
             self.uom_id = self.product_id.uom_id
+            self.description = self.product_id.name
 
     @api.constrains('product_id', 'uom_id', 'qty_requested')
     def _check_line(self):
@@ -194,7 +210,8 @@ class ShowLoanLine(models.Model):
             line.qty_available = issued - returned - pending
 
     def write(self, vals):
-        if {'loan_id', 'product_id', 'uom_id', 'qty_requested'}.intersection(vals) and any(
+        if {'loan_id', 'product_id', 'description', 'analytic_distribution',
+                'uom_id', 'qty_requested'}.intersection(vals) and any(
                 line.loan_id.state != 'draft' for line in self):
             raise UserError(_('A confirmed loan line cannot be edited.'))
         return super().write(vals)

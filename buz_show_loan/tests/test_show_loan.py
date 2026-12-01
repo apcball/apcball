@@ -167,3 +167,24 @@ class TestShowLoan(TransactionCase):
             self.assertEqual(picking.requisition_order, 'REQ-001')
         if 'analytic_auto_sync' in picking._fields:
             self.assertFalse(picking.analytic_auto_sync)
+
+    def test_operation_description_and_actual_quantity(self):
+        loan = self._loan(qty=5)
+        loan.line_ids.description = 'Showroom display unit'
+        self.assertEqual(loan.line_ids.qty_issued, 0)
+        loan.action_confirm()
+        move = loan.picking_id.move_ids_without_package
+        self.assertEqual(move.name, 'Showroom display unit')
+        self.assertEqual(move.description_picking, 'Showroom display unit')
+        self.assertEqual(move.product_uom_qty, 5)
+        self._done(loan.picking_id, 5)
+        self.assertEqual(loan.line_ids.qty_issued, 5)
+
+    def test_analytic_distribution_needs_transfer_field(self):
+        if 'analytic_distribution' in self.env['stock.move']._fields:
+            self.skipTest('Stock analytic support is installed in this database.')
+        loan = self._loan()
+        loan.line_ids.analytic_distribution = {'1': 100}
+        with self.assertRaises(ValidationError):
+            loan.action_confirm()
+        self.assertFalse(loan.picking_id)

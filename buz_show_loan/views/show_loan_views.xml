@@ -53,16 +53,18 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Products">
+                        <page string="Operations">
                             <field name="line_ids" readonly="state != 'draft'">
                                 <tree editable="bottom">
                                     <field name="company_id" column_invisible="1"/>
                                     <field name="product_id"/>
+                                    <field name="analytic_distribution" widget="analytic_distribution"/>
+                                    <field name="description"/>
                                     <field name="qty_requested"/>
-                                    <field name="uom_id"/>
                                     <field name="qty_issued" readonly="1"/>
-                                    <field name="qty_returned" readonly="1"/>
-                                    <field name="qty_available" readonly="1"/>
+                                    <field name="uom_id" string="Unit"/>
+                                    <field name="qty_returned" readonly="1" optional="hide"/>
+                                    <field name="qty_available" readonly="1" optional="hide"/>
                                 </tree>
                             </field>
                         </page>
