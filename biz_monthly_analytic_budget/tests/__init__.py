@@ -11,3 +11,9 @@ from . import test_plan_lifecycle
 from . import test_budget_line_constraints
 from . import test_fixed_cost
 from . import test_purchase_order_foreign_currency
+from . import test_payment_history
+from . import test_budget_fixes
+from . import test_split_requisition
+from . import test_refund_and_cancel
+from . import test_split_months
+from . import test_posted_bill_records

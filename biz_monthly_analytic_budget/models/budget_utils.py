@@ -14,6 +14,24 @@ _logger = logging.getLogger(__name__)
 
 RESERVED_PR_STATES = ('waiting_purchase_approval', 'approved', 'purchase_order_created', 'received')
 
+# Context key set while a requisition and its draft orders are being reconciled.
+SETTLING_KEY = 'monthly_budget_settling'
+
+# Documents that carry the date deciding the budget month, and the written
+# fields that can move it.
+BILL_TYPES = ('in_invoice', 'in_refund')
+DATE_FIELD = {
+    'purchase.order': 'payment_date',
+    'employee.purchase.requisition': 'payment_date',
+    'account.move': 'invoice_date_due',
+}
+PO_TRIGGERS = {'payment_date', 'payment_date_manual', 'date_order', 'partner_id'}
+PR_TRIGGERS = {
+    'payment_date', 'payment_date_manual', 'request_date', 'vendor_id',
+    'purchase_vendor_id', 'requisition_order_ids',
+}
+BILL_TRIGGERS = {'invoice_date_due', 'invoice_date', 'invoice_payment_term_id'}
+
 
 def find_active_monthly_plans(env, target_date, company_id):
     """Return ALL confirmed monthly budget plans that cover target_date for the company.

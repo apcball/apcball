@@ -9,3 +9,7 @@ from . import monthly_budget_report
 from . import monthly_budget_approval_request
 from . import monthly_budget_amendment
 from . import monthly_budget_variance
+# Extend the models above; keep last.
+from . import payment_history
+from . import budget_moves
+from . import budget_impact

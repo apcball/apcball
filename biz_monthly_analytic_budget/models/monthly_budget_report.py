@@ -5,6 +5,9 @@ from odoo import api, fields, models, tools
 
 _logger = logging.getLogger(__name__)
 
+# Flag in cr.precommit.data: a view refresh is already waiting.
+_REFRESH_SCHEDULED = 'monthly_budget_report_refresh'
+
 
 class MonthlyBudgetReport(models.Model):
     _name = 'monthly.budget.report'
@@ -204,6 +207,24 @@ class MonthlyBudgetReport(models.Model):
     # ── Materialized View Refresh ────────────────────────────────
 
     @api.model
+    @api.model
+    def schedule_materialized_view_refresh(self):
+        """Refresh once when the transaction is flushed, however many documents
+        changed in it.
+
+        Every refresh holds locks until the transaction ends: refreshing after
+        each change makes a large batch run out of shared memory."""
+        precommit = self.env.cr.precommit
+        if precommit.data.get(_REFRESH_SCHEDULED):
+            return
+        precommit.data[_REFRESH_SCHEDULED] = True
+        precommit.add(self._run_scheduled_refresh)
+
+    def _run_scheduled_refresh(self):
+        self.env.cr.precommit.data.pop(_REFRESH_SCHEDULED, None)
+        self.env.flush_all()
+        self.refresh_materialized_view()
+
     def refresh_materialized_view(self):
         """
         Refresh the materialized view concurrently so reads are never blocked.
