@@ -66,6 +66,26 @@ class TestShowLoan(TransactionCase):
         action = wizard.action_confirm()
         return self.env['stock.picking'].browse(action['res_id'])
 
+    def test_operation_type_updates_editable_destination(self):
+        loan = self.env['buz.show.loan'].new({
+            'picking_type_id': self.bg_types['BG-PJ'].id,
+        })
+        loan._onchange_picking_type_id()
+        self.assertEqual(loan.location_dest_id, self.loan_dest)
+
+        loan.location_dest_id = self.source
+        self.assertEqual(loan.location_dest_id, self.source)
+
+        self.bg_types['BG-RT'].default_location_dest_id = self.return_dest
+        loan.picking_type_id = self.bg_types['BG-RT']
+        loan._onchange_picking_type_id()
+        self.assertEqual(loan.location_dest_id, self.return_dest)
+
+        self.bg_types['BG-OL'].default_location_dest_id = False
+        loan.picking_type_id = self.bg_types['BG-OL']
+        loan._onchange_picking_type_id()
+        self.assertFalse(loan.location_dest_id)
+
     def test_bg_types_and_confirm_once(self):
         for code in ('BG-PJ', 'BG-RT', 'BG-OL'):
             loan = self._loan(code)

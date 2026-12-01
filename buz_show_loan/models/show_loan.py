@@ -66,6 +66,10 @@ class ShowLoan(models.Model):
     state = fields.Selection([('draft', 'Draft'), ('confirmed', 'Confirmed'),
                               ('cancel', 'Cancelled')], default='draft', readonly=True, tracking=True)
 
+    @api.onchange('picking_type_id')
+    def _onchange_picking_type_id(self):
+        self.location_dest_id = self.picking_type_id.default_location_dest_id
+
     def write(self, vals):
         protected = {'company_id', 'partner_id', 'picking_type_id', 'requisition_order',
                      'location_dest_id', 'scheduled_date', 'origin', 'tag_ids',
