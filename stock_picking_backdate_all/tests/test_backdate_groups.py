@@ -46,7 +46,12 @@ class TestBackdateGroups(TransactionCase):
 
     def test_future_group_allows_today_and_future(self):
         self._wizard(self.user_future, 0)._check_backdate_allowed()
-        self._wizard(self.user_future, 5)._check_backdate_allowed()
+        self._wizard(self.user_future, 1)._check_backdate_allowed()
+
+    def test_future_group_blocks_beyond_one_day(self):
+        for delta in (2, 5):
+            with self.assertRaises(UserError):
+                self._wizard(self.user_future, delta)._check_backdate_allowed()
 
     def test_future_group_blocks_past(self):
         with self.assertRaises(UserError):

@@ -2,9 +2,12 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
 _logger = logging.getLogger(__name__)
+
+# "Backdate: Future Only" users may set at most today + this many days.
+FUTURE_ONLY_MAX_DAYS = 1
 
 class StockPickingInherit(models.Model):
     _inherit = 'stock.picking'
@@ -46,10 +49,16 @@ class PickingBackDate(models.TransientModel):
         if not self.date:
             raise UserError(_("Please select a date."))
         target_day = fields.Datetime.context_timestamp(self, self.date).date()
-        if target_day < fields.Date.context_today(self):
+        today = fields.Date.context_today(self)
+        if target_day < today:
             raise UserError(_(
                 "You can only backdate to today or a future date. "
                 "Backdating to the past requires the 'Backdate: Past & Future' group."))
+        if target_day > today + timedelta(days=FUTURE_ONLY_MAX_DAYS):
+            raise UserError(_(
+                "You can only set a date up to %s day(s) ahead (until tomorrow). "
+                "A later date requires the 'Backdate: Past & Future' group.",
+                FUTURE_ONLY_MAX_DAYS))
 
     def _check_backdate_pickings_done(self):
         """Only done transfers can be backdated.
