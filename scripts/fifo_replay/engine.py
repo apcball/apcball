@@ -112,6 +112,47 @@ class _Replay:
         pieces = self.consume(layer.product_id, layer.wh_id, -layer.qty)
         self.result.values[layer.id] = -sum((v for _, v, _ in pieces), ZERO)
 
+    def run_return_out(self, layer):
+        """Stock sent back leaves at the cost of the receipt's own lots.
+
+        The lots that came from that receipt are taken out of the queue first, at
+        the value they carry, so the queue and the book stay equal; the oldest
+        lots only cover what the receipt no longer holds. Without a receipt in
+        this replay it is an ordinary issue.
+        """
+        origins = [o for o in self.receipts.get(layer.origin_move_id, [])
+                   if o.product_id == layer.product_id and o.wh_id == layer.wh_id]
+        if not origins or not all(o.id in self.result.values for o in origins):
+            if origins:
+                self.report(layer, "return_before_origin",
+                            "origin move %s" % layer.origin_move_id)
+            self.run_out(layer)
+            return
+        need = -layer.qty
+        keys = {_lkey(o) for o in origins}
+        queue = self.queues[(layer.product_id, layer.wh_id)]
+        value = ZERO
+        i = 0
+        while need > QTY_EPS and i < len(queue):
+            lot = queue[i][1]
+            if not lot.lineage & keys:
+                i += 1
+                continue
+            if need >= lot.qty - QTY_EPS:
+                need -= lot.qty
+                value += lot.value
+                queue.pop(i)
+            else:
+                part = money(lot.value * need / lot.qty)
+                lot.value -= part
+                lot.qty -= need
+                value += part
+                need = ZERO
+        if need > QTY_EPS:  # the receipt was partly used already
+            value += sum((v for _, v, _ in self.consume(
+                layer.product_id, layer.wh_id, need)), ZERO)
+        self.result.values[layer.id] = -value
+
     def run_transfer(self, layers):
         outs = sorted((l for l in layers if l.qty < 0), key=lambda l: l.id)
         ins = sorted((l for l in layers if l.qty > 0), key=lambda l: l.id)
@@ -411,6 +452,9 @@ class _Replay:
         day = bangkok_day(layer.acc)
         if layer.kind == "return_in":
             sources = self.deliveries.get(layer.origin_move_id, [])
+        elif layer.kind == "return_out":
+            sources = [o for o in self.receipts.get(layer.origin_move_id, [])
+                       if o.product_id == layer.product_id and o.wh_id == layer.wh_id]
         elif layer.kind == "produce":
             if self.component_blocked(layer):
                 return False
@@ -430,6 +474,8 @@ class _Replay:
         elif first.kind == "transfer":
             self.apply_with_latest(event)
             self.run_transfer(event)
+        elif first.kind == "return_out":
+            self.run_return_out(first)
         elif first.qty < 0:
             self.run_out(first)
         elif first.kind == "return_in":

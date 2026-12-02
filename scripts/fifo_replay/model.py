@@ -8,7 +8,7 @@ BANGKOK = timedelta(hours=7)
 OPENING_MONTH = "2026-04"  # 31/03 is reviewed and applied with April
 QTY_EPS = Decimal("0.0001")
 CENT = Decimal("0.01")
-KINDS = ("root", "out", "transfer", "return_in", "produce", "consume",
+KINDS = ("root", "out", "transfer", "return_in", "return_out", "produce", "consume",
          "lc", "price_diff", "vacuum", "manual_value")
 
 

@@ -28,6 +28,8 @@ def classify(row, move_signs):
         if row["raw_material_production_id"] or (
                 unbuild and row["dst_usage"] == "production"):
             return "consume"
+        if row["origin_returned_move_id"]:
+            return "return_out"  # stock sent back: leaves at the cost it came in at
         return "out"
     if row["production_id"] or (unbuild and row["src_usage"] == "production"):
         return "produce"

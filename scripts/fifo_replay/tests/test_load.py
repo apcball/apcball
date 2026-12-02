@@ -45,6 +45,8 @@ class TestClassify(unittest.TestCase):
             ("supplier to transit", row(1, src_usage="supplier", dst_usage="transit"),
              {1}, "root"),
             ("delivery", row(-1), {-1}, "out"),
+            ("return of a receipt", row(-1, src_usage="internal", dst_usage="supplier",
+                                        origin_returned_move_id="4"), {-1}, "return_out"),
             ("delivery quantity corrected down", row(1), both, "return_in"),
         ]
         for name, data, signs, kind in cases:
