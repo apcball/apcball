@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="buz_valuation_accdate_wizard_form" model="ir.ui.view">
+        <field name="name">buz.valuation.accdate.wizard.form</field>
+        <field name="model">buz.valuation.accdate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Valuation at Accounting Date">
+                <group>
+                    <field name="date_to"/>
+                </group>
+                <p class="text-muted">
+                    Counts every valuation layer whose accounting date is on or before the chosen day
+                    (Thailand time), grouped by warehouse. The standard Valuation at Date counts by the
+                    day the layer was created, so backdated documents fall on different sides.
+                </p>
+                <footer>
+                    <button name="action_open" type="object" string="Open" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="buz_valuation_accdate_wizard_action" model="ir.actions.act_window">
+        <field name="name">Valuation at Accounting Date</field>
+        <field name="res_model">buz.valuation.accdate.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="buz_valuation_accdate_menu"
+              name="Valuation at Accounting Date"
+              parent="stock.menu_warehouse_report"
+              action="buz_valuation_accdate_wizard_action"
+              groups="stock.group_stock_manager"
+              sequence="121"/>
+</odoo>
