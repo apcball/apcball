@@ -8,6 +8,28 @@
                 <field name="show_loan_id" readonly="1" invisible="not show_loan_id"/>
                 <field name="show_loan_role" invisible="1"/>
             </field>
+            <xpath expr="//sheet/group/group/field[@name='location_id' and @groups='stock.group_stock_multi_locations']" position="attributes">
+                <attribute name="readonly">show_loan_role == 'loan' or state == 'done'</attribute>
+            </xpath>
+            <xpath expr="//sheet/group/group/field[@name='location_dest_id' and @groups='stock.group_stock_multi_locations']" position="attributes">
+                <attribute name="readonly">show_loan_role == 'loan' or state == 'done'</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_picking_show_loan_tree" model="ir.ui.view">
+        <field name="name">stock.picking.show.loan.tree</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="show_loan_role" column_invisible="True"/>
+            </field>
+            <field name="location_id" position="attributes">
+                <attribute name="readonly">show_loan_role == 'loan' or state == 'done'</attribute>
+            </field>
+            <field name="location_dest_id" position="attributes">
+                <attribute name="readonly">show_loan_role == 'loan' or state == 'done'</attribute>
+            </field>
         </field>
     </record>
 </odoo>

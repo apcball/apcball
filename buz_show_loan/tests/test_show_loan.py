@@ -1,6 +1,6 @@
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import TransactionCase
+from odoo.tests import Form, TransactionCase
 
 
 class TestShowLoan(TransactionCase):
@@ -104,6 +104,82 @@ class TestShowLoan(TransactionCase):
                     'qty_requested': 1,
                 })
 
+    def test_bg_route_cannot_change_on_transfer_or_operation(self):
+        loan = self._loan()
+        loan.action_confirm()
+        picking = loan.picking_id
+        move = picking.move_ids
+        for record, values in (
+                (picking, {'location_id': self.return_dest.id}),
+                (picking, {'location_dest_id': self.return_dest.id}),
+                (move, {'location_id': self.return_dest.id}),
+                (move, {'location_dest_id': self.return_dest.id}),
+                (picking, {'show_loan_role': False})):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                record.write(values)
+        self.assertEqual(picking.location_id, self.source)
+        self.assertEqual(picking.location_dest_id, self.loan_dest)
+        self.assertEqual(move.location_id, self.source)
+        self.assertEqual(move.location_dest_id, self.loan_dest)
+
+    def test_unlinked_transfer_route_remains_editable(self):
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.bg_types['BG-PJ'].id,
+            'location_id': self.source.id,
+            'location_dest_id': self.loan_dest.id,
+        })
+        picking.location_dest_id = self.return_dest
+        self.assertEqual(picking.location_dest_id, self.return_dest)
+
+    def test_bg_detailed_locations_stay_within_loan_route(self):
+        source_bin = self.env['stock.location'].create({
+            'name': 'Bin', 'usage': 'internal', 'location_id': self.source.id,
+        })
+        dest_bin = self.env['stock.location'].create({
+            'name': 'Bin', 'usage': 'internal', 'location_id': self.loan_dest.id,
+        })
+        loan = self._loan()
+        loan.action_confirm()
+        picking = loan.picking_id
+        move = picking.move_ids
+        line = self.env['stock.move.line'].create({
+            'picking_id': picking.id, 'move_id': move.id,
+            'product_id': self.product.id, 'product_uom_id': self.product.uom_id.id,
+            'location_id': source_bin.id, 'location_dest_id': dest_bin.id,
+        })
+        for values in ({'location_id': self.return_dest.id},
+                       {'location_dest_id': self.return_dest.id}):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                line.write(values)
+        self.assertEqual(line.location_id, source_bin)
+        self.assertEqual(line.location_dest_id, dest_bin)
+
+    def test_bg_done_detail_location_cannot_change(self):
+        loan = self._loan()
+        loan.action_confirm()
+        self._done(loan.picking_id, 5)
+        line = loan.picking_id.move_line_ids[:1]
+        dest_bin = self.env['stock.location'].create({
+            'name': 'Bin', 'usage': 'internal', 'location_id': self.loan_dest.id,
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            line.write({'location_dest_id': dest_bin.id})
+
+    def test_bg_validate_rejects_preexisting_route_mismatch(self):
+        loan = self._loan()
+        loan.action_confirm()
+        picking = loan.picking_id
+        self.env['stock.quant']._update_available_quantity(self.product, self.source, 5)
+        picking.action_assign()
+        picking.move_ids.write({'quantity': 5})
+        # จำลองข้อมูลเก่าที่ถูกแก้นอก ORM เพื่อทดสอบด่านก่อนลงสต็อก
+        self.env.cr.execute('UPDATE stock_picking SET location_dest_id = %s WHERE id = %s',
+                            [self.return_dest.id, picking.id])
+        picking.invalidate_recordset(['location_dest_id'])
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            picking.with_context(skip_immediate=True, skip_backorder=True).button_validate()
+        self.assertNotEqual(picking.state, 'done')
+
     def test_partial_returns_link_and_balance(self):
         loan = self._loan()
         loan.action_confirm()
@@ -123,6 +199,22 @@ class TestShowLoan(TransactionCase):
         self._done(second, 3)
         self.assertEqual(loan.line_ids.qty_returned, 5)
         self.assertEqual(loan.line_ids.qty_available, 0)
+
+    def test_create_return_form_preserves_loan_line(self):
+        loan = self._loan()
+        loan.action_confirm()
+        self._done(loan.picking_id, 5)
+        form = Form(self.env['buz.show.loan.return.wizard'].with_context(
+            default_loan_id=loan.id,
+        ))
+        with form.line_ids.edit(0) as row:
+            row.qty_return = 2
+        wizard = form.save()
+        self.assertEqual(wizard.line_ids.loan_line_id, loan.line_ids)
+        action = wizard.action_confirm()
+        returned = self.env['stock.picking'].browse(action['res_id'])
+        self.assertEqual(returned.move_ids.show_loan_line_id, loan.line_ids)
+        self.assertEqual(returned.move_ids.product_uom_qty, 2)
 
     def test_cancelled_return_releases_balance(self):
         loan = self._loan()
