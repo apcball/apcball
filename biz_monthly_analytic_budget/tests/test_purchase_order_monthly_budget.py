@@ -88,3 +88,56 @@ class TestPurchaseOrderMonthlyBudget(TransactionCase, BudgetTestMixin):
             ('document_id', '=', pr_identity[1]),
             ('state', '=', 'reserved'),
         ]))
+
+
+class TestPurchaseOrderReviewedBudgetNotRechecked(TransactionCase, BudgetTestMixin):
+    """An RFQ that passed the budget check at review must not be blocked again."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._setup_budget_test_data()
+
+    def _line(self, price):
+        return [(0, 0, {
+            'product_id': self.product.id,
+            'product_qty': 1,
+            'price_unit': price,
+            'analytic_distribution': {str(self.analytic_account.id): 100},
+        })]
+
+    def _setup_overrun(self):
+        from odoo.exceptions import UserError  # noqa: F401
+        target = fields.Date.today() + timedelta(days=15)
+        self._create_confirmed_plan(target, budget_amount=1000)
+        po = self._create_po(lines=self._line(600), target=target)
+        po._save_monthly_budget_review_snapshot()
+        po.write({'approval_state': 'to_approve'})
+        # Another RFQ reserves budget afterwards: the line is now over budget.
+        self._create_po(lines=self._line(600), target=target)
+        return po, target
+
+    def test_reviewed_rfq_not_blocked_when_line_overrun_later(self):
+        po, _target = self._setup_overrun()
+        po._check_monthly_analytic_budget_limit()  # must not raise
+
+    def test_rfq_without_review_snapshot_is_still_blocked(self):
+        from odoo.exceptions import UserError
+        po, _target = self._setup_overrun()
+        po.write({'monthly_budget_review_snapshot': False})
+        with self.assertRaises(UserError):
+            po._check_monthly_analytic_budget_limit()
+
+    def test_reviewed_rfq_with_increased_amount_is_blocked(self):
+        from odoo.exceptions import UserError
+        po, _target = self._setup_overrun()
+        po.order_line.write({'price_unit': 900})
+        with self.assertRaises(UserError):
+            po._check_monthly_analytic_budget_limit()
+
+    def test_snapshot_ignored_after_rejection(self):
+        from odoo.exceptions import UserError
+        po, _target = self._setup_overrun()
+        po.write({'approval_state': 'rejected'})
+        with self.assertRaises(UserError):
+            po._check_monthly_analytic_budget_limit()

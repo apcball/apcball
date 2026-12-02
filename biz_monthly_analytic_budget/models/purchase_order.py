@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -62,6 +63,14 @@ class PurchaseOrder(models.Model):
     is_budget_reserved = fields.Boolean(
         string='Budget Reserved',
         compute='_compute_is_budget_reserved',
+    )
+    monthly_budget_review_snapshot = fields.Text(
+        string='Monthly Budget Reviewed Amounts',
+        copy=False,
+        readonly=True,
+        help='JSON {analytic_account_id: amount} saved when the RFQ passed the monthly '
+             'budget check on "Send for Review". Confirmation does not re-check the '
+             'budget for amounts already covered by this snapshot.',
     )
 
     def _compute_is_budget_reserved(self):
@@ -506,12 +515,69 @@ class PurchaseOrder(models.Model):
         return result
 
     def action_submit_for_review(self):
-        """Check budget before submitting for review."""
+        """Check budget before submitting for review.
+
+        Once the check passes and the RFQ is sent for review, its reserved amounts are
+        remembered so that confirmation does not block it again (see
+        ``_check_monthly_analytic_budget_limit``)."""
         for order in self:
             order._check_monthly_analytic_budget_limit()
         if hasattr(super(), 'action_submit_for_review'):
-            return super().action_submit_for_review()
-        return True
+            result = super().action_submit_for_review()
+        else:
+            result = True
+        for order in self:
+            order._save_monthly_budget_review_snapshot()
+        return result
+
+    def _get_monthly_budget_account_totals(self):
+        """Return {analytic_account_id: amount} covered by a monthly budget plan."""
+        self.ensure_one()
+        target_date = self.payment_date
+        if not target_date:
+            return {}
+        analytic_totals = {}
+        for line in self.order_line:
+            for account_id, amount in extract_analytic_amounts(line):
+                analytic_totals[account_id] = analytic_totals.get(account_id, 0.0) + amount
+        grouped_totals, _ignored_totals = split_analytic_totals_by_plan(
+            self.env, target_date, self.company_id.id, analytic_totals,
+        )
+        totals = {}
+        for _plan, plan_totals in grouped_totals:
+            for account_id, amount in plan_totals.items():
+                totals[account_id] = totals.get(account_id, 0.0) + amount
+        return totals
+
+    def _save_monthly_budget_review_snapshot(self):
+        """Remember the amounts that passed the budget check at review submission."""
+        self.ensure_one()
+        totals = self._get_monthly_budget_account_totals()
+        self.sudo().with_context(
+            skip_approval_recompute=True, skip_expected_payment_sync=True,
+        ).write({
+            'monthly_budget_review_snapshot': json.dumps(
+                {str(account_id): amount for account_id, amount in totals.items()}
+            ) if totals else False,
+        })
+
+    def _get_monthly_budget_reviewed_amounts(self):
+        """Amounts per analytic account already cleared by the review-stage check.
+
+        Only valid while the RFQ is still in the review/approval flow; a rejected or
+        reset RFQ must pass the check again."""
+        self.ensure_one()
+        if not self.monthly_budget_review_snapshot:
+            return {}
+        if 'approval_state' not in self._fields or self.approval_state not in (
+            'to_review', 'to_approve', 'approved',
+        ):
+            return {}
+        try:
+            data = json.loads(self.monthly_budget_review_snapshot)
+        except ValueError:
+            return {}
+        return {int(key): float(value) for key, value in data.items()}
 
     def _check_monthly_analytic_budget_limit(self):
         """Verify budget before PO confirmation or submission."""
@@ -554,11 +620,22 @@ class PurchaseOrder(models.Model):
         AnalyticAccount = self.env['account.analytic.account']
         BudgetLine = self.env['monthly.budget.line']
         violations = []
+        reviewed_amounts = self._get_monthly_budget_reviewed_amounts()
         for plan, plan_totals in grouped_totals:
             has_pr = self._has_active_source_requisition_for_plan(plan)
             for account_id, po_amt in plan_totals.items():
                 analytic = AnalyticAccount.browse(account_id)
                 if not analytic.exists():
+                    continue
+                # 3. This RFQ already passed the budget check at review and holds its own
+                # reservation: do not block it again, even if other documents have since
+                # pushed the line over budget. Only an increase beyond the reviewed
+                # amount is checked.
+                if (
+                    account_id in reviewed_amounts
+                    and po_amt <= reviewed_amounts[account_id] + 0.005
+                    and self._is_counted_in_monthly_budget_reserve(plan)
+                ):
                     continue
                 budget_line = BudgetLine._find_budget_line(plan, {'analytic_account_id': account_id})
                 if not budget_line:
