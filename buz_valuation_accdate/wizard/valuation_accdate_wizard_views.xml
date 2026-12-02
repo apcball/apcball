@@ -6,11 +6,12 @@
         <field name="arch" type="xml">
             <form string="Valuation at Accounting Date">
                 <group>
+                    <field name="date_from"/>
                     <field name="date_to"/>
                 </group>
                 <p class="text-muted">
-                    Counts every valuation layer whose accounting date is on or before the chosen day
-                    (Thailand time), grouped by warehouse. The standard Valuation at Date counts by the
+                    Counts every valuation layer whose accounting date is from the cut-off start day
+                    (default 31/03/2026) up to the end of the chosen day (Thailand time), grouped by warehouse. The standard Valuation at Date counts by the
                     day the layer was created, so backdated documents fall on different sides.
                 </p>
                 <footer>
