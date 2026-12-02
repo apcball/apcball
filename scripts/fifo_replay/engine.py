@@ -84,22 +84,31 @@ class _Replay:
                   frozenset(lineage))
         insort(self.queues[(layer.product_id, layer.wh_id)], (_order(layer), lot))
 
-    def consume(self, product_id, wh_id, qty):
-        """Take ``qty`` from the oldest lots; return [(qty, value, lot)] pieces."""
+    def consume(self, product_id, wh_id, qty, prefer=None):
+        """Take ``qty`` from the oldest lots; return [(qty, value, lot)] pieces.
+
+        Lots whose lineage holds a key of ``prefer`` go first (stock that came in
+        by the move being returned), the oldest lots cover the rest.
+        """
         queue = self.queues[(product_id, wh_id)]
         pieces = []
-        while qty > QTY_EPS and queue:
-            lot = queue[0][1]
-            if qty >= lot.qty - QTY_EPS:
-                taken, value = lot.qty, lot.value
-                queue.pop(0)
-            else:
-                taken = qty
-                value = money(lot.value * taken / lot.qty)
-                lot.qty -= taken
-                lot.value -= value
-            pieces.append((taken, value, lot))
-            qty -= taken
+        for only_preferred in ((True, False) if prefer else (False,)):
+            i = 0
+            while qty > QTY_EPS and i < len(queue):
+                lot = queue[i][1]
+                if only_preferred and not lot.lineage & prefer:
+                    i += 1
+                    continue
+                if qty >= lot.qty - QTY_EPS:
+                    taken, value = lot.qty, lot.value
+                    queue.pop(i)
+                else:
+                    taken = qty
+                    value = money(lot.value * taken / lot.qty)
+                    lot.qty -= taken
+                    lot.value -= value
+                pieces.append((taken, value, lot))
+                qty -= taken
         return pieces
 
     # -- events -----------------------------------------------------------
@@ -128,30 +137,9 @@ class _Replay:
                             "origin move %s" % layer.origin_move_id)
             self.run_out(layer)
             return
-        need = -layer.qty
-        keys = {_lkey(o) for o in origins}
-        queue = self.queues[(layer.product_id, layer.wh_id)]
-        value = ZERO
-        i = 0
-        while need > QTY_EPS and i < len(queue):
-            lot = queue[i][1]
-            if not lot.lineage & keys:
-                i += 1
-                continue
-            if need >= lot.qty - QTY_EPS:
-                need -= lot.qty
-                value += lot.value
-                queue.pop(i)
-            else:
-                part = money(lot.value * need / lot.qty)
-                lot.value -= part
-                lot.qty -= need
-                value += part
-                need = ZERO
-        if need > QTY_EPS:  # the receipt was partly used already
-            value += sum((v for _, v, _ in self.consume(
-                layer.product_id, layer.wh_id, need)), ZERO)
-        self.result.values[layer.id] = -value
+        keys = frozenset(_lkey(o) for o in origins)
+        pieces = self.consume(layer.product_id, layer.wh_id, -layer.qty, keys)
+        self.result.values[layer.id] = -sum((v for _, v, _ in pieces), ZERO)
 
     def run_transfer(self, layers):
         outs = sorted((l for l in layers if l.qty < 0), key=lambda l: l.id)
@@ -163,7 +151,9 @@ class _Replay:
             return
         pieces = []
         for layer in outs:
-            taken = self.consume(layer.product_id, layer.wh_id, -layer.qty)
+            prefer = (frozenset({layer.origin_move_id})
+                      if layer.origin_move_id is not None else None)
+            taken = self.consume(layer.product_id, layer.wh_id, -layer.qty, prefer)
             self.result.values[layer.id] = -sum((v for _, v, _ in taken), ZERO)
             pieces.extend([qty, value, lot] for qty, value, lot in taken)
         for layer in ins:
