@@ -69,6 +69,8 @@ class LoanReturnExportWizard(models.TransientModel):
         """Extract the BG document number from Source Document."""
         if not origin:
             return ''
+        if origin.startswith('Return of '):
+            origin = origin[len('Return of '):]
         source_name = origin.split('/', 1)[0].strip()
         return source_name if source_name.startswith('BG-') else ''
 
@@ -76,78 +78,53 @@ class LoanReturnExportWizard(models.TransientModel):
         self.ensure_one()
         date_start, date_end = self._get_utc_date_bounds()
         picking_model = self.env['stock.picking']
+        return_picking_type_ids = (
+            self.picking_type_id | self.picking_type_id.return_picking_type_id
+        ).ids
 
-        return_domain = [
+        loan_pickings = picking_model.search([
             ('company_id', '=', self.company_id.id),
             ('state', '=', 'done'),
             ('date_done', '>=', date_start),
             ('date_done', '<', date_end),
+            ('picking_type_id', '=', self.picking_type_id.id),
+            ('name', '=like', 'BG-%'),
+        ], order='date_done, name, id')
+
+        return_domain = [
+            ('company_id', '=', self.company_id.id),
+            ('state', '=', 'done'),
+            ('date_done', '<', date_end),
+            ('picking_type_id', 'in', return_picking_type_ids),
         ] + expression.OR([
             [('name', '=like', 'RBG/%')],
             [('name', '=like', 'RBG-%')],
         ])
-        return_domain.append(('picking_type_id', '=', self.picking_type_id.id))
         return_pickings = picking_model.search(
-            return_domain,
+            return_domain + [('date_done', '>=', date_start)],
             order='date_done, name, id',
         )
-
-        source_bg_names = {
-            self._get_source_bg_name(picking.origin)
-            for picking in return_pickings
-        }
-        source_bg_names.discard('')
-
-        loan_pickings = picking_model.browse()
-        if source_bg_names:
-            source_bg_candidates = picking_model.search([
-                ('company_id', '=', self.company_id.id),
-                ('state', '=', 'done'),
-                ('name', '=like', 'BG-%'),
-                ('name', 'in', list(source_bg_names)),
-            ], order='date_done, name, id')
-
-            # ชื่อ BG ซ้ำทำให้ระบุเอกสารต้นทางไม่ได้อย่างปลอดภัย
-            candidate_counts = defaultdict(int)
-            for picking in source_bg_candidates:
-                candidate_counts[picking.name] += 1
-            unique_source_names = {
-                name for name, count in candidate_counts.items() if count == 1
-            }
-            loan_pickings = source_bg_candidates.filtered(
-                lambda picking: picking.name in unique_source_names
-            )
-
-        loan_by_name = {picking.name: picking for picking in loan_pickings}
-        balance_return_pickings = picking_model.browse()
-        if source_bg_names:
-            balance_return_domain = [
-                ('company_id', '=', self.company_id.id),
-                ('state', '=', 'done'),
-                ('date_done', '<', date_end),
-                ('picking_type_id', '=', self.picking_type_id.id),
-            ] + expression.OR([
-                [('name', '=like', 'RBG/%')],
-                [('name', '=like', 'RBG-%')],
-            ])
-            balance_return_pickings = picking_model.search(
-                balance_return_domain,
-                order='date_done, name, id',
-            )
+        balance_return_pickings = picking_model.search(
+            return_domain, order='date_done, name, id',
+        )
+        return_loan_by_move, ambiguous_source_names = self._get_return_loan_map(
+            balance_return_pickings
+        )
 
         returned_quantities, return_warnings = self._get_validated_return_quantities(
             balance_return_pickings,
-            loan_by_name,
+            return_loan_by_move,
             {picking.id for picking in return_pickings},
         )
         loans, loan_warnings = self._get_loan_rows(
             loan_pickings,
             returned_quantities,
+            ambiguous_source_names,
         )
         returns, return_row_warnings = self._get_return_rows(
             return_pickings,
             return_warnings,
-            loan_by_name,
+            return_loan_by_move,
         )
 
         return {
@@ -156,6 +133,45 @@ class LoanReturnExportWizard(models.TransientModel):
             'loan_warnings': loan_warnings,
             'return_warnings': return_row_warnings,
         }
+
+    def _get_return_loan_map(self, return_pickings):
+        source_names = {
+            self._get_source_bg_name(picking.origin)
+            for picking in return_pickings
+            if any(move.state == 'done' and move.product_id
+                   and not move.origin_returned_move_id for move in picking.move_ids)
+        } - {''}
+        candidates = self.env['stock.picking'].search([
+            ('company_id', '=', self.company_id.id),
+            ('state', '=', 'done'),
+            ('name', 'in', list(source_names)),
+        ]) if source_names else self.env['stock.picking'].browse()
+        counts = defaultdict(int)
+        for picking in candidates:
+            counts[picking.name] += 1
+        ambiguous_source_names = {
+            name for name, count in counts.items() if count > 1
+        }
+        loan_by_name = {
+            picking.name: picking for picking in candidates
+            if counts[picking.name] == 1
+            and picking.picking_type_id == self.picking_type_id
+        }
+
+        loans_by_move = {}
+        for picking in return_pickings:
+            for move in picking.move_ids:
+                if move.state != 'done' or not move.product_id:
+                    continue
+                loan = (move.origin_returned_move_id.picking_id
+                        if move.origin_returned_move_id else
+                        loan_by_name.get(self._get_source_bg_name(picking.origin)))
+                if (loan and loan.company_id == self.company_id
+                        and loan.state == 'done'
+                        and loan.picking_type_id == self.picking_type_id
+                        and loan.name.startswith('BG-')):
+                    loans_by_move[move.id] = loan
+        return loans_by_move, ambiguous_source_names
 
     def _as_user_date(self, value):
         if not value:
@@ -175,54 +191,55 @@ class LoanReturnExportWizard(models.TransientModel):
     def _get_validated_return_quantities(
         self,
         return_pickings,
-        loan_by_name,
+        return_loan_by_move,
         visible_return_ids,
     ):
         """รวมจำนวนคืนที่อ้าง BG และผ่านการตรวจคู่ค้า/สินค้าแล้ว"""
         loan_move_counts = defaultdict(int)
-        for picking in loan_by_name.values():
+        loan_moves = {}
+        for picking in {loan.id: loan for loan in return_loan_by_move.values()}.values():
             for move in picking.move_ids:
                 if move.state == 'done' and move.product_id:
-                    key = (picking.name, self._product_key(move.product_id))
+                    key = (picking.id, self._product_key(move.product_id))
                     loan_move_counts[key] += 1
+                    loan_moves[key] = move
 
         returned_quantities = defaultdict(float)
         warnings = {}
         for picking in return_pickings:
-            source_bg_name = self._get_source_bg_name(picking.origin)
-            loan_picking = loan_by_name.get(source_bg_name)
-
             for move in picking.move_ids.sorted(
                 lambda item: (item.sequence, item.id)
             ):
-                if move.state != 'done' or not move.product_id:
+                loan_picking = return_loan_by_move.get(move.id)
+                if not loan_picking:
                     continue
 
                 warning = ''
-                if not source_bg_name:
-                    warning = 'Source Document ไม่มีเลข BG ที่ใช้จับคู่ได้'
-                elif not loan_picking:
-                    warning = 'ไม่พบ BG ต้นทางที่ตรงกันเพียงฉบับเดียวในบริษัทนี้'
-                elif self._partner_key(picking.partner_id) != self._partner_key(
+                if self._partner_key(picking.partner_id) != self._partner_key(
                     loan_picking.partner_id
                 ):
                     warning = 'รหัสหรือชื่อลูกค้าใน RBG ไม่ตรงกับ BG จึงไม่นำจำนวนคืนมาหัก'
+                elif (move.origin_returned_move_id
+                      and move.product_id != move.origin_returned_move_id.product_id):
+                    warning = 'สินค้าใน RBG ไม่ตรงกับรายการ BG ต้นทาง จึงไม่นำจำนวนคืนมาหัก'
                 else:
                     product_key = self._product_key(move.product_id)
-                    loan_key = (source_bg_name, product_key)
+                    loan_key = (loan_picking.id, product_key)
                     if not loan_move_counts.get(loan_key):
                         warning = 'รหัสหรือชื่อสินค้าใน RBG ไม่ตรงกับสินค้าใน BG จึงไม่นำจำนวนคืนมาหัก'
                     elif loan_move_counts[loan_key] > 1:
                         warning = 'BG มีบรรทัดสินค้ารหัสและชื่อเดียวกันซ้ำ จึงระบุจำนวนเหลือแยกบรรทัดไม่ได้'
                     else:
-                        returned_quantities[loan_key] += move.quantity
+                        returned_quantities[loan_key] += move.product_uom._compute_quantity(
+                            move.quantity, loan_moves[loan_key].product_uom,
+                        )
 
                 if warning and picking.id in visible_return_ids:
                     warnings[(picking.id, move.id)] = warning
 
         return returned_quantities, warnings
 
-    def _get_loan_rows(self, pickings, returned_quantities):
+    def _get_loan_rows(self, pickings, returned_quantities, ambiguous_source_names):
         rows = []
         warnings = []
         for picking in pickings:
@@ -241,7 +258,10 @@ class LoanReturnExportWizard(models.TransientModel):
                 product = move.product_id
                 product_key = self._product_key(product)
                 warning = ''
-                if product_counts[product_key] > 1:
+                if picking.name in ambiguous_source_names:
+                    remaining = None
+                    warning = 'เลข BG ซ้ำในบริษัท จึงระบุยอดคืนที่สร้างด้วย New ไม่ได้'
+                elif product_counts[product_key] > 1:
                     remaining = None
                     warning = (
                         'BG มีบรรทัดสินค้ารหัสและชื่อเดียวกันซ้ำ '
@@ -249,7 +269,7 @@ class LoanReturnExportWizard(models.TransientModel):
                     )
                 else:
                     remaining = move.quantity - returned_quantities.get(
-                        (picking.name, product_key), 0.0
+                        (picking.id, product_key), 0.0
                     )
                     if float_compare(
                         remaining,
@@ -276,7 +296,7 @@ class LoanReturnExportWizard(models.TransientModel):
 
         return rows, warnings
 
-    def _get_return_rows(self, pickings, warnings_by_move, loan_by_name):
+    def _get_return_rows(self, pickings, warnings_by_move, return_loan_by_move):
         rows = []
         row_warnings = []
         state_selection = dict(
@@ -287,14 +307,10 @@ class LoanReturnExportWizard(models.TransientModel):
             for move in picking.move_ids.sorted(
                 lambda item: (item.sequence, item.id)
             ):
-                if move.state != 'done' or not move.product_id:
+                if move.id not in return_loan_by_move:
                     continue
                 product = move.product_id
                 warning = warnings_by_move.get((picking.id, move.id), '')
-                if not warning:
-                    source_bg_name = self._get_source_bg_name(picking.origin)
-                    if source_bg_name not in loan_by_name:
-                        warning = 'ไม่มี BG ต้นทางที่ตรงกันในชุด BG ของรายงาน'
 
                 rows.append([
                     len(rows) + 1,
