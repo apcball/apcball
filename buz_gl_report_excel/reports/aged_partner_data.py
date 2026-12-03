@@ -60,14 +60,19 @@ class AgedPartnerReport(models.AbstractModel):
             LEFT JOIN res_currency c ON l.currency_id = c.id
             JOIN account_account a ON l.account_id = a.id
             JOIN account_move m ON l.move_id = m.id
-            WHERE l.date <= %s AND a.account_type IN %s AND l.company_id = %s
+            WHERE l.date <= %s AND l.company_id = %s
         """
-        
-        params = [date_as_of, date_as_of, date_as_of, date_as_of, date_as_of, tuple(account_types), company_id]
-        
+
+        params = [date_as_of, date_as_of, date_as_of, date_as_of, date_as_of, company_id]
+
         if account_ids:
+            # Explicitly chosen accounts (e.g. accrued expenses 214102) are
+            # honoured whatever their type; only default to AR/AP otherwise.
             query += " AND l.account_id IN %s"
             params.append(tuple(account_ids))
+        else:
+            query += " AND a.account_type IN %s"
+            params.append(tuple(account_types))
         if partner_ids:
             query += " AND l.partner_id IN %s"
             params.append(tuple(partner_ids))
@@ -121,12 +126,16 @@ class AgedPartnerReport(models.AbstractModel):
             # But wait, we filtered by account_types. If it's pure payable, sign is -1.
             # If customer_supplier, we need to check the exact line type.
             # Let's verify by just looking at original amount sign if needed, but easier is: if residual is negative and we're looking at payables.
-            line_sign = 1
-            if result_selection == 'supplier':
+            if account_ids:
+                # asset accounts keep debit sign, liabilities/others flipped
+                line_sign = 1 if (line['account_type'] or '').startswith('asset') else -1
+            elif result_selection == 'supplier':
                 line_sign = -1
             elif result_selection == 'customer_supplier':
                 # sign by account type: receivable +, payable flipped
                 line_sign = 1 if line['account_type'] == 'asset_receivable' else -1
+            else:
+                line_sign = 1
 
             residual_amount = line['residual_amount'] * line_sign
             
