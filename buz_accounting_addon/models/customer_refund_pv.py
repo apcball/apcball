@@ -51,9 +51,17 @@ class BuzCustomerRefundPv(models.Model):
         tracking=True,
     )
     bank_free_dis = fields.Monetary(string="Bank Fee", currency_field="currency_id")
+    writeoff_remaining = fields.Boolean(
+        string="Write Off Remaining as Other Income", default=False, copy=False,
+        help="Use only when the remaining Credit Note balance will not be refunded.",
+    )
     other_income_dis = fields.Monetary(
         string="Other Income", currency_field="currency_id", readonly=True, copy=False,
-        help="Credit Note residual less the approved Refund Amount.",
+        help="Remaining Credit Note balance written off after the approved refund.",
+    )
+    remaining_after_refund = fields.Monetary(
+        string="Remaining to Refund After This Payment", currency_field="currency_id",
+        compute="_compute_remaining_after_refund",
     )
     other_income_account_id = fields.Many2one(
         "account.account", string="Other Income Account",
@@ -112,10 +120,18 @@ class BuzCustomerRefundPv(models.Model):
         if self.partner_id and not self.check_pay_to:
             self.check_pay_to = self.partner_id.name
 
-    @api.onchange("credit_note_id", "refund_amount")
+    @api.onchange("credit_note_id", "refund_amount", "writeoff_remaining")
     def _onchange_other_income(self):
         for pv in self:
             pv.other_income_dis = pv._get_other_income_amount()
+            if not pv.writeoff_remaining:
+                pv.other_income_account_id = False
+
+    @api.depends("credit_note_id.amount_residual", "refund_amount", "writeoff_remaining")
+    def _compute_remaining_after_refund(self):
+        for pv in self:
+            difference = max(pv._get_credit_note_residual() - (pv.refund_amount or 0.0), 0.0)
+            pv.remaining_after_refund = 0.0 if pv.writeoff_remaining else difference
 
     def _get_credit_note_residual(self):
         self.ensure_one()
@@ -123,6 +139,8 @@ class BuzCustomerRefundPv(models.Model):
 
     def _get_other_income_amount(self):
         self.ensure_one()
+        if not self.writeoff_remaining:
+            return 0.0
         return max(self._get_credit_note_residual() - (self.refund_amount or 0.0), 0.0)
 
     @api.model_create_multi
@@ -155,7 +173,7 @@ class BuzCustomerRefundPv(models.Model):
             protected = {
                 "name", "partner_id", "credit_note_id", "date", "company_id", "currency_id",
                 "payment_type", "destination_journal_id", "payment_method_line_id",
-                "bank_free_dis", "other_income_dis", "other_income_account_id",
+                "bank_free_dis", "writeoff_remaining", "other_income_dis", "other_income_account_id",
                 "check_number", "check_date", "check_pay_to",
                 "line_ids", "note", "refund_amount", "source_invoice_ids",
             }
@@ -166,10 +184,12 @@ class BuzCustomerRefundPv(models.Model):
     def action_confirm(self):
         """Current phase: Validate and confirm Draft -> Posted. No payment creation / no reconcile."""
         for pv in self:
-            # เก็บยอดส่วนต่างก่อน Post เพื่อไม่ให้ residual หลังชำระทำให้รายงานคลาดเคลื่อน
-            pv.other_income_dis = pv._get_other_income_amount()
             if pv.state != "draft":
                 raise UserError(_("Only draft Refund PV can be confirmed. Document %s is already %s.") % (pv.name or "", pv.state))
+            # เก็บยอดที่ตั้งใจตัดจริงก่อน Post; ยอดที่รอจ่ายต่อไม่ใช่ Other Income
+            pv.other_income_dis = pv._get_other_income_amount()
+            if not pv.writeoff_remaining:
+                pv.other_income_account_id = False
             if not pv.name or pv.name in ("/", False, None, ""):
                 raise UserError(_("Refund PV Number is required. Please enter the Refund PV number."))
             dup = self.search([("name", "=", pv.name), ("id", "!=", pv.id)], limit=1)
@@ -189,6 +209,8 @@ class BuzCustomerRefundPv(models.Model):
                 raise UserError(_("At least one Refund Line is required."))
             if not pv.refund_amount or pv.refund_amount <= 0:
                 raise UserError(_("Refund Amount is required and must be greater than 0."))
+            if pv.currency_id.compare_amounts(pv.amount_total_gross, pv.refund_amount) != 0:
+                raise UserError(_("Refund Lines total must equal Refund Amount."))
             # Amount > 0 checks (gross/net) - keep original formula
             if pv.amount_total_gross <= 0 and pv.amount_total_net <= 0:
                 raise UserError(_("Refund amount must be greater than 0."))
@@ -205,6 +227,8 @@ class BuzCustomerRefundPv(models.Model):
                 raise UserError(_("Net refund amount (%.2f) exceeds remaining balance of Credit Note %s (%.2f).") % (pv.amount_total_net, pv.credit_note_id.name, residual))
             if pv.refund_amount - residual > 1e-6:
                 raise UserError(_("Refund Amount (%.2f) exceeds remaining balance of Credit Note %s (%.2f).") % (pv.refund_amount, pv.credit_note_id.name, residual))
+            if pv.writeoff_remaining and pv.currency_id.compare_amounts(pv.other_income_dis, 0.0) <= 0:
+                raise UserError(_("There is no remaining balance to write off."))
             if pv.bank_free_dis:
                 raise UserError(_("Bank Fee cannot be posted until a Bank Fee Journal Entry is supported."))
             if pv.other_income_dis > 0 and not pv.other_income_account_id:
@@ -561,6 +585,8 @@ class BuzCustomerRefundPv(models.Model):
             residual = abs(self.credit_note_id.amount_total)
         if self.refund_amount - residual > 1e-6:
             raise UserError(_("Refund Amount (%.2f) exceeds remaining balance of Credit Note %s (%.2f).") % (self.refund_amount, self.credit_note_id.name, residual))
+        if self.currency_id.compare_amounts(self.other_income_dis, self._get_other_income_amount()) != 0:
+            raise UserError(_("Refund PV difference needs review. Reset to Draft and confirm it again."))
         # Source SO / Invoice re-validation (prevent state change after Confirm)
         self._check_source_invoices_paid()
         # Open standard payment register wizard with forced refund_amount and linking context
@@ -572,8 +598,8 @@ class BuzCustomerRefundPv(models.Model):
             'active_id': self.credit_note_id.id,
             'buz_customer_refund_pv_id': self.id,
             'force_amount': self.refund_amount,
-            # ให้ Standard Payment Register สร้าง write-off เพียงบรรทัดเดียว
-            # จากบัญชี Other Income ที่ผู้ใช้เลือกบน Refund PV
+            'default_payment_difference_handling': 'reconcile' if self.writeoff_remaining else 'open',
+            'default_writeoff_account_id': self.other_income_account_id.id if self.writeoff_remaining else False,
             # Refund PV ต้องใช้ standard payment flow เท่านั้น ไม่ให้ batch module
             # สร้างยอดใหม่จากยอดคงเหลือเต็มของ Credit Note
             'batch': False,

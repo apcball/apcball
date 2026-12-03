@@ -26,6 +26,16 @@ class AccountPaymentRegister(models.TransientModel):
                 # คงพฤติกรรมเดิมของ Payment Voucher/WHT
                 wizard.amount = wizard.env.context.get('force_amount')
 
+    @api.depends('early_payment_discount_mode')
+    def _compute_payment_difference_handling(self):
+        super()._compute_payment_difference_handling()
+        refund_pv_id = self.env.context.get('buz_customer_refund_pv_id')
+        if refund_pv_id:
+            refund_pv = self.env['buz.customer.refund.pv'].browse(refund_pv_id).exists()
+            if refund_pv:
+                for wizard in self.filtered('can_edit_wizard'):
+                    wizard.payment_difference_handling = 'reconcile' if refund_pv.writeoff_remaining else 'open'
+
     def make_payments(self):
         """หลีกเลี่ยง batch entry point เฉพาะ Refund PV แล้วใช้ standard register flow."""
         if not self.env.context.get('buz_customer_refund_pv_id'):
@@ -97,13 +107,13 @@ class AccountPaymentRegister(models.TransientModel):
             raise UserError(_("A posted Customer Credit Note is required."))
 
         residual = abs(credit_note.amount_residual)
-        expected_other_income = max(residual - refund_pv.refund_amount, 0.0)
+        expected_other_income = max(residual - refund_pv.refund_amount, 0.0) if refund_pv.writeoff_remaining else 0.0
         if refund_pv.currency_id.compare_amounts(
             refund_pv.other_income_dis, expected_other_income,
         ) != 0:
             raise UserError(_(
-                "Credit Note residual changed. Please cancel and recreate/confirm "
-                "the Refund PV before registering payment."
+                "Refund PV difference does not match the Credit Note balance. "
+                "Please reset and confirm the Refund PV again."
             ))
         for wizard in self:
             if refund_pv.currency_id.compare_amounts(wizard.amount, 0.0) <= 0:
@@ -112,6 +122,11 @@ class AccountPaymentRegister(models.TransientModel):
                 raise UserError(_("Payment amount (%.2f) must equal Refund Amount (%.2f).") % (wizard.amount, refund_pv.refund_amount))
             if refund_pv.currency_id.compare_amounts(wizard.amount, residual) > 0:
                 raise UserError(_("Payment amount (%.2f) exceeds remaining balance of Credit Note %s (%.2f).") % (wizard.amount, credit_note.name, residual))
+            expected_handling = 'reconcile' if refund_pv.writeoff_remaining else 'open'
+            if wizard.payment_difference_handling != expected_handling:
+                raise UserError(_("Payment Difference handling must match the Refund PV."))
+            if refund_pv.writeoff_remaining and wizard.writeoff_account_id != refund_pv.other_income_account_id:
+                raise UserError(_("Write-off account must match the Other Income Account on the Refund PV."))
 
         # ตรวจซ้ำก่อน Register เพราะสถานะ Invoice อาจเปลี่ยนหลัง Confirm
         refund_pv._check_source_invoices_paid()

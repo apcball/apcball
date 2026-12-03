@@ -80,12 +80,14 @@
                         <group name="header_right">
                             <field name="currency_id" invisible="1"/>
                             <field name="refund_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="state != 'draft'" required="1" string="Refund Amount"/>
+                            <field name="remaining_after_refund" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="has_active_payment"/>
                             <field name="payment_type" readonly="state != 'draft'"/>
                             <field name="destination_journal_id" required="1" readonly="state != 'draft'"/>
                             <field name="payment_method_line_id" required="payment_type != 'cash'" invisible="payment_type == 'cash'" readonly="state != 'draft'"/>
                             <field name="bank_free_dis" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="state != 'draft'"/>
-                            <field name="other_income_dis" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
-                            <field name="other_income_account_id" domain="[('company_id', '=', company_id), ('deprecated', '=', False)]" required="other_income_dis > 0" readonly="state != 'draft'"/>
+                            <field name="writeoff_remaining" readonly="state != 'draft'"/>
+                            <field name="other_income_dis" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="not writeoff_remaining"/>
+                            <field name="other_income_account_id" domain="[('company_id', '=', company_id), ('deprecated', '=', False)]" required="writeoff_remaining and other_income_dis > 0" readonly="state != 'draft'" invisible="not writeoff_remaining"/>
                             <field name="check_pay_to" string="Pay To" readonly="state != 'draft'"/>
                             <field name="check_number" string="Cheque No." readonly="state != 'draft'"/>
                             <field name="check_date" readonly="state != 'draft'" invisible="payment_type != 'check'"/>
