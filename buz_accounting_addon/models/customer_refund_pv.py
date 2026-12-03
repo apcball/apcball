@@ -30,6 +30,7 @@ class BuzCustomerRefundPv(models.Model):
         ("posted", "Posted"),
         ("cancel", "Cancelled"),
     ], default="draft", tracking=True)
+    was_cancelled = fields.Boolean(readonly=True, copy=False)
 
     # Payment planning fields เนโฌโ€ mirror Vendor PV for layout parity
     payment_type = fields.Selection([
@@ -168,6 +169,8 @@ class BuzCustomerRefundPv(models.Model):
             raise UserError(_(
                 "Refund PV state can only be changed through the approved workflow."
             ))
+        if "was_cancelled" in vals and not self.env.context.get("buz_refund_pv_state_transition"):
+            raise UserError(_("Refund PV cancellation history cannot be changed."))
         # ล็อกข้อมูลหลักหลัง Posted หรือ Cancelled ไม่ให้แก้ผ่าน write/import โดยตรง
         if self and any(rec.state in ("posted", "cancel") for rec in self):
             protected = {
@@ -297,13 +300,15 @@ class BuzCustomerRefundPv(models.Model):
 
     def action_reset_to_draft(self):
         self.ensure_one()
-        if self.state != "posted":
-            raise UserError(_("Only a Posted Customer Refund PV can be reset to Draft."))
+        if self.state not in ("posted", "cancel"):
+            raise UserError(_("Only a Posted or Cancelled Customer Refund PV can be reset to Draft."))
         if not (
             self.env.user.has_group("account.group_account_invoice")
             or self.env.user.has_group("account.group_account_manager")
         ):
             raise UserError(_("Only Accounting Users or Accounting Managers can reset a Customer Refund PV."))
+        if self.state == "cancel" and not self.env.user.has_group("account.group_account_manager"):
+            raise UserError(_("Only Accounting Managers can reset a Cancelled Customer Refund PV."))
         return self._open_state_reason_wizard("reset")
 
     def action_cancel(self):
@@ -334,12 +339,35 @@ class BuzCustomerRefundPv(models.Model):
     def _reset_to_draft_with_reason(self, reason):
         for pv in self:
             pv._check_reset_or_cancel_allowed()
-            if pv.state != "posted":
-                raise UserError(_("Only a Posted Customer Refund PV can be reset to Draft."))
-            pv.with_context(buz_refund_pv_state_transition=True).write({"state": "draft"})
-            pv.message_post(body=_(
-                "Refund PV reset to draft by %s.\nReason: %s"
-            ) % (self.env.user.name, reason))
+            if pv.state not in ("posted", "cancel"):
+                raise UserError(_("Only a Posted or Cancelled Customer Refund PV can be reset to Draft."))
+            if not (reason or "").strip():
+                raise UserError(_("Please enter a reason."))
+            was_cancelled = pv.state == "cancel"
+            if was_cancelled and not self.env.user.has_group("account.group_account_manager"):
+                raise UserError(_("Only Accounting Managers can reset a Cancelled Customer Refund PV."))
+            previous_income = pv.other_income_dis
+            pv.with_context(buz_refund_pv_state_transition=True).write({
+                "state": "draft",
+                "was_cancelled": pv.was_cancelled or was_cancelled,
+            })
+            if was_cancelled:
+                pv.other_income_dis = pv._get_other_income_amount()
+                if not pv.writeoff_remaining:
+                    pv.other_income_account_id = False
+                pv.message_post(body=_(
+                    "Cancelled Refund PV reset to draft by %(user)s.\nReason: %(reason)s\n"
+                    "Previous Other Income: %(income)s %(currency)s"
+                ) % {
+                    "user": self.env.user.name,
+                    "reason": reason,
+                    "income": previous_income,
+                    "currency": pv.currency_id.name,
+                })
+            else:
+                pv.message_post(body=_(
+                    "Refund PV reset to draft by %s.\nReason: %s"
+                ) % (self.env.user.name, reason))
         return True
 
     def _cancel_with_reason(self, reason):
@@ -355,8 +383,8 @@ class BuzCustomerRefundPv(models.Model):
 
     def unlink(self):
         for pv in self:
-            if pv.state in ("posted", "cancel"):
-                raise UserError(_("Cannot delete a posted or cancelled Customer Refund PV."))
+            if pv.state in ("posted", "cancel") or pv.was_cancelled:
+                raise UserError(_("Cannot delete a posted or previously cancelled Customer Refund PV."))
         return super().unlink()
 
     @api.depends("line_ids.amount_to_pay_gross", "line_ids.wht_amount", "bank_free_dis", "other_income_dis")
