@@ -4,7 +4,7 @@ import json
 from odoo import http
 from odoo import fields as odoo_fields
 from odoo.http import request
-from odoo.exceptions import AccessDenied
+from odoo.exceptions import AccessDenied, AccessError
 from odoo.tools.translate import _
 
 
@@ -35,6 +35,7 @@ class MCPController(http.Controller):
         'gl_report': 'read',
         'gl_variance': 'read',
         'account_move_search': 'read',
+        'customer_refund_pv_read': 'read',
         'purchase_order_search': 'read',
         'purchase_order_read': 'read',
         'budget_report': 'read',
@@ -547,6 +548,17 @@ class MCPController(http.Controller):
                         }
                     }
                 }
+            },
+            {
+                'name': 'customer_refund_pv_read',
+                'description': 'Read a Customer Refund PV by ID',
+                'inputSchema': {
+                    'type': 'object',
+                    'properties': {
+                        'id': {'type': 'integer', 'description': 'Customer Refund PV ID'},
+                    },
+                    'required': ['id'],
+                },
             },
             {
                 'name': 'budget_report',
@@ -2064,6 +2076,54 @@ class MCPController(http.Controller):
             return request.make_json_response({
                 'success': False,
                 'error': str(e)
+            }, status=400)
+
+    @http.route('/mcp/call/customer_refund_pv_read', type='http', auth='public', methods=['POST'], csrf=False)
+    def customer_refund_pv_read(self, **kwargs):
+        """Read the approved refund and its outstanding difference."""
+        try:
+            key_record = self._verify_api_key()
+            self._check_policy(key_record, 'customer_refund_pv_read')
+            pv_id = json.loads(request.httprequest.data).get('id')
+            if type(pv_id) is not int or pv_id <= 0:
+                return request.make_json_response({
+                    'success': False, 'error': 'A positive integer id is required',
+                }, status=400)
+
+            if 'buz.customer.refund.pv' not in request.env.registry.models:
+                return request.make_json_response({
+                    'success': False, 'error': 'Customer Refund PV model is unavailable',
+                }, status=404)
+
+            user = key_record.user_id
+            pv = request.env['buz.customer.refund.pv'].with_user(user).search([
+                ('id', '=', pv_id),
+                ('company_id', 'in', user.company_ids.ids),
+            ], limit=1)
+            if not pv:
+                return request.make_json_response({
+                    'success': False, 'error': 'Customer Refund PV not found',
+                }, status=404)
+
+            fields = [
+                'name', 'state', 'credit_note_id', 'refund_amount',
+                'other_income_dis', 'other_income_account_id',
+                'currency_id', 'company_id', 'payment_ids',
+            ]
+            return request.make_json_response({
+                'success': True, 'data': pv.read(fields)[0],
+            })
+        except AccessDenied as e:
+            return request.make_json_response({
+                'success': False, 'error': str(e),
+            }, status=401)
+        except AccessError as e:
+            return request.make_json_response({
+                'success': False, 'error': str(e),
+            }, status=403)
+        except Exception as e:
+            return request.make_json_response({
+                'success': False, 'error': str(e),
             }, status=400)
 
     # ─── Purchase Order endpoints ──────────────────────────────
