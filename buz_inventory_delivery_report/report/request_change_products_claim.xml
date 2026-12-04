@@ -47,7 +47,7 @@
                             .report-page-header {
                                 position: relative;
                                 width: 100%;
-                                height: 180px;
+                                height: 138px;
                                 box-sizing: border-box;
                             }
 
@@ -56,9 +56,9 @@
                                 justify-content: flex-end;
                                 align-items: flex-end;
                                 width: 100%;
-                                height: 54px;
+                                height: 26px;
                                 box-sizing: border-box;
-                                font-size: 24px;
+                                font-size: 20px;
                                 font-weight: bold;
                                 line-height: 1.2;
                                 white-space: nowrap;
@@ -101,7 +101,7 @@
 
                             .report-header-details {
                                 position: absolute;
-                                top: 112px;
+                                top: 84px;
                                 left: 0;
                                 right: 0;
                                 display: flex;
@@ -112,7 +112,7 @@
 
                             .page.report-page {
                                 box-sizing: border-box;
-                                padding-top: 5mm !important;
+                                padding-top: 2mm !important;
                                 page-break-after: auto !important;
                             }
                             
@@ -217,21 +217,21 @@
                             </div>
                             <div class="col-4 text-end">
                                 <img src="/buz_inventory_delivery_report/static/img/LOGO%20MOGEN.png"
-                                     style="width: 180px; height: auto; object-fit: contain;" alt="Company Logo"/>
+                                     style="width: 150px; height: auto; object-fit: contain;" alt="Company Logo"/>
                             </div>
                         </div>
 
                          <!-- Document Title -->
                             <div class="report-header-details">
                                <div class="col-4 offset-4 text-center">
-                                   <div class="doc-title" style="padding: 14px; font-size: 22px; white-space: nowrap;">☐ ใบคืนสินค้าเคลม&#160;&#160;&#160;☐ ใบขออนุมัติคืนสินค้า(ลดหนี้)</div>
+                                   <div class="doc-title" style="padding: 6px 0; font-size: 20px; white-space: nowrap;">☐ ใบคืนสินค้าเคลม&#160;&#160;&#160;☐ ใบขออนุมัติคืนสินค้า(ลดหนี้)</div>
                                </div>
                                <div class="col-4 text-end" style="">
                                   <div style="font-size: 24px;">
                                       <span style="font-size: inherit;">เลขที่: </span>
                                       <span style="font-size: 24px; font-weight: bold;" t-esc="o.name"/>
                                   </div>
-                                  <div style="width: 5cm; height: 1cm; border: 1px solid black; display: flex; flex-direction: column; float: right; margin-bottom: 15px;">
+                                  <div style="width: 5cm; height: 1cm; border: 1px solid black; display: flex; flex-direction: column; float: right; margin-bottom: 4px;">
                                       <!-- ช่องบน -->
                                       <div style="flex: 1; border-bottom: 1px solid black; display: flex; justify-content: center; align-items: center; font-size: 18px;">
                                           บัญชีตรวจสอบเอกสาร
@@ -243,18 +243,20 @@
                             </div>
                          </div>
 
-                         
+                         <div style="font-size: 18px; margin-top: 0; margin-bottom: 0; line-height: 1.2;">
+                             <t t-set="pos_lite_order" t-value="'pos.lite.order' in o.env and o.env['pos.lite.order'].sudo().search([('picking_id', 'in', (o | o.return_id).ids)], limit=1)"/>
+                             <span>SO อ้างอิง: </span>
+                             <span style="font-weight: bold;" t-esc="o.sale_id.name or o.return_id.sale_id.name or (pos_lite_order and pos_lite_order.name) or ''"/>
+                         </div>
 
 
 
-
-
-                         <div style="display: flex; width: 100%; font-size: 18px; border: 1px solid black; margin-top: 15px;">
+                         <div style="display: flex; width: 100%; font-size: 18px; border: 1px solid black; margin-top: 2px;">
                             <!-- กล่องที่ 1: 35% -->
                             <div style="width: 35%; border-right: 1px solid black; padding: 8px;">
                                 <div><strong>รายละเอียดลูกค้า</strong></div>
                                 <hr style="margin: 4px 0; border: 1px solid black;"/>
-                                <div>ชื่อลูกค้า: <t t-esc="o.partner_id.name"/></div>
+                                <div>ชื่อลูกค้า: <t t-esc="o.partner_id.commercial_partner_id.name"/></div>
                                 <div style="margin: 0;">
                                     <strong>ที่อยู่:</strong>
                                     <span t-esc="o.partner_id.street or ''"/>
@@ -325,9 +327,9 @@
                                 <tr>
                                     <th style="width: 3%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">ลำดับ</th>
                                     <th style="width: 15%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">รหัสสินค้า</th>
-                                    <th style="width: 30%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">ชื่อสินค้า</th>
+                                    <th style="width: 25%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">ชื่อสินค้า</th>
                                     <th style="width: 6%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">วันที่จัดส่ง</th>
-                                    <th style="width: 7%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">Service No.</th>
+                                    <th style="width: 12%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">Service No.</th>
                                     <th style="width: 6%; border: 1px solid black; text-align: center; vertical-align: middle;" rowspan="3">จำนวน</th>
                                     <th style="width: 30%; border: 1px solid black;" colspan="8">สภาพสินค้า</th>
                                 </tr>
@@ -366,7 +368,7 @@
                                     <td style="border: 1px solid black; padding: 2px 3px;">
                                         <t t-esc="move.date.strftime('%d/%m/%Y') if move.date else ''"/>
                                     </td>
-                                    <td style="border: 1px solid black; padding: 2px 3px;">
+                                    <td style="border: 1px solid black; padding: 2px 3px; white-space: nowrap; font-size: 13px;">
                                         <t t-esc="o.origin or ''"/>
                                     </td>
                                     <td style="border: 1px solid black; padding: 2px 3px;">
@@ -410,14 +412,14 @@
                                    </table>
 
                                      <!-- หมายเหตุ -->
-                                  <div style="padding: 15px; font-size: 20px;  margin-top: 6px; line-height: 1.6;">
+                                  <div style="padding: 2px 15px; font-size: 16px; margin-top: 2px; line-height: 1.3;">
                                     <strong>หมายเหตุ: </strong>
-                                    <div t-if="o.note" class="report-note-content" style="margin-top: 4px; margin-left: 10px;">
+                                    <div t-if="o.note" class="report-note-content" style="margin-top: 0; margin-left: 10px; font-size: 14px;">
                                         <span t-field="o.note"/>
                                     </div>
                                 </div>
 
-                                <div style="display: flex; width: 100%; margin-top: -12px; font-size: 16px; text-align: center;">
+                                <div style="display: flex; width: 100%; margin-top: 2px; font-size: 14px; text-align: center; page-break-inside: avoid;">
 
                                     <!-- ช่องที่ 1: หมายเหตุ -->
                                     <div style="width: 14.5%; border: 1px solid black; padding: 4px;">
@@ -428,8 +430,7 @@
                                     <div style="width: 14.5%; border: 1px solid black; padding: 4px;">
                                         <div>ผู้ออกเอกสาร</div>
                                         <br/>
-                                        <br/>
-                                        <div style="margin-top: 20px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
+                                        <div style="margin-top: 8px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
                                     </div>
                                 
                                     <!-- ช่องที่ 3: ผู้ตรวจทาน -->
@@ -469,15 +470,14 @@
                                     <div style="width: 14.5%; border: 1px solid black; padding: 4px;">
                                         <div>ผู้รับสินค้า</div>
                                         <div style="margin-top: 5px;">(ตัวบรรจง)</div>
-                                        <br/>
-                                        <div style="margin-top: 20px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
+                                        <div style="margin-top: 8px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
                                     </div>
                                 
                                     <!-- ช่องที่ 7: ผู้ตรวจนับ -->
                                     <div style="width: 14.5%; border: 1px solid black; padding: 4px;">
                                         <div>ผู้ตรวจนับ<br/>(คลังสินค้า)</div>
                                         <br/>
-                                        <div style="margin-top: 25px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
+                                        <div style="margin-top: 12px;">วันที่ <span style="display: inline-block; border-bottom: 1px solid black; width: 80px;"></span></div>
                                     </div>
                                 
                                 </div>
