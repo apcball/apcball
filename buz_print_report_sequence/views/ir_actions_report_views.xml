@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_report_print_sequence" model="ir.ui.view">
+        <field name="name">ir.actions.report.print.sequence</field>
+        <field name="model">ir.actions.report</field>
+        <field name="inherit_id" ref="base.act_report_xml_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet/group/group/field[@name='name']" position="after">
+                <field name="print_sequence" invisible="model != 'stock.picking'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
