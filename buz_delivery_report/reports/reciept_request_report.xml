@@ -17,7 +17,7 @@
 
     <!-- Report Action -->
     <record id="action_report_receipt_request_custom" model="ir.actions.report">
-        <field name="name">ใบขออนุมัติยืมสินค้า</field>
+        <field name="name">ใบขออนุมัติยืมสินค้า (BI)</field>
         <field name="model">stock.picking</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">buz_delivery_report.report_picking_receipt_request_custom</field>
@@ -145,7 +145,7 @@
                                 <!-- Document Title -->
                                 <div class="row mb-3">
                                     <div class="col-12 text-center">
-                                        <div class="doc-title">ใบขออนุมัติยืมสินค้า</div>
+                                        <div class="doc-title">ใบขออนุมัติยืมสินค้า (BI)</div>
                                     </div>
                                 </div>
 
