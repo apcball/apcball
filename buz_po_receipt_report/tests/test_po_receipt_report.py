@@ -118,7 +118,7 @@ class TestPoReceiptReport(TransactionCase):
         rows = {r["doc_no"]: r for r in wiz._prepare_rows()}
         self.assertEqual(str(rows[dom.name]["date"]), "2020-05-10 03:00:00")
 
-    def test_landed_cost_uses_booked_svl(self):
+    def test_landed_cost_full_allocation(self):
         frg = self._receive(self.env.company.currency_id, price=10.0, qty=5.0)
         move = frg.move_ids
         lc_product = self.env["product.product"].create(
@@ -144,8 +144,9 @@ class TestPoReceiptReport(TransactionCase):
         self.assertTrue(booked, "landed cost layer should exist")
         wiz = self.env["buz.po.receipt.report.wizard"].create({})
         res = wiz._get_landed_costs(move)
-        self.assertAlmostEqual(sum(res[move.id].values()), booked)
-        self.assertAlmostEqual(res[move.id]["expense"], booked)
+        self.assertAlmostEqual(sum(res[move.id].values()), 100.0)
+        self.assertAlmostEqual(res[move.id]["expense"], 100.0)
+        self.assertAlmostEqual(booked, 100.0)
 
     def test_lc_not_in_stock(self):
         frg = self._receive(self.env.company.currency_id, price=10.0, qty=5.0)
@@ -170,5 +171,6 @@ class TestPoReceiptReport(TransactionCase):
         lc.compute_landed_cost()
         lc.button_validate()
         wiz = self.env["buz.po.receipt.report.wizard"].create({})
-        self.assertAlmostEqual(wiz._get_landed_costs(move)[move.id]["expense"], 40.0)
+        # report shows the full allocation; only 40 got an SVL layer
+        self.assertAlmostEqual(wiz._get_landed_costs(move)[move.id]["expense"], 100.0)
         self.assertAlmostEqual(wiz._get_lc_not_in_stock(move)[move.id], 60.0)

@@ -63,43 +63,24 @@ class PoReceiptReportWizard(models.TransientModel):
         return moves.sorted(lambda m: (m.picking_id.name, m.sequence, m.id))
 
     def _get_landed_costs(self, moves):
-        """{move_id: {code: amount}} of landed cost actually booked in SVL.
+        """{move_id: {code: amount}} of the full landed cost allocated to the move.
 
-        Amount per (move, landed cost) = sum of the landed-cost valuation
-        layers. A layer does not say which cost line it came from, so the
-        amount is split across cost types in proportion to the landed cost
-        allocation (stock.valuation.adjustment.lines) of that move and cost.
+        Uses the allocation of validated landed costs
+        (stock.valuation.adjustment.lines.additional_landed_cost), so it matches
+        the Landed Cost document even when part of the quantity was already out
+        of stock (and so got no valuation layer) at validation time.
         """
         res = defaultdict(lambda: dict.fromkeys(LC_CODES, 0.0))
         if not moves:
             return res
-        layers = self.env["stock.valuation.layer"].search(
-            [
-                ("stock_move_id", "in", moves.ids),
-                ("stock_landed_cost_id", "!=", False),
-                ("stock_landed_cost_id.state", "=", "done"),
-            ]
-        )
-        booked = defaultdict(float)  # (move, landed cost) -> SVL value
-        for lay in layers:
-            booked[(lay.stock_move_id.id, lay.stock_landed_cost_id.id)] += lay.value
-        shares = defaultdict(lambda: defaultdict(float))  # key -> code -> allocation
         adj_lines = self.env["stock.valuation.adjustment.lines"].search(
-            [("move_id", "in", moves.ids), ("cost_id", "in", layers.stock_landed_cost_id.ids)]
+            [("move_id", "in", moves.ids), ("cost_id.state", "=", "done")]
         )
         for ln in adj_lines:
             code = (ln.cost_line_id.cost_type_id.code or "").strip().lower()
             if code not in LC_CODES:
                 code = "expense"
-            shares[(ln.move_id.id, ln.cost_id.id)][code] += ln.additional_landed_cost
-        for key, value in booked.items():
-            parts = shares.get(key)
-            total = sum(parts.values()) if parts else 0.0
-            if not total:
-                res[key[0]]["expense"] += value
-                continue
-            for code, amount in parts.items():
-                res[key[0]][code] += value * amount / total
+            res[ln.move_id.id][code] += ln.additional_landed_cost
         return res
 
     def _get_lc_not_in_stock(self, moves):
