@@ -292,7 +292,7 @@
 <div class="row" style="margin-top: 80px; font-size: 20px; margin-left: -70px; margin-right: -70px;">
     <!-- Left: ผู้อำนาจสั่งซื้อ -->
     <div class="col-6" style="text-align: center; padding: 0 5px;">
-        <p style="margin-bottom: 5px; color: #000;">ผู้อำนาจสั่งซื้อ</p>
+        <p style="margin-bottom: 5px; color: #000;">ผู้มีอำนาจสั่งซื้อ</p>
         <p style="margin-bottom: 5px; color: #000; font-size: 16px;">(AUTHORIZED SIGNATURE TO ORDER)</p>
         <!-- Signature placeholder ให้ลูกค้าเซ็น -->
         <div style="height: 45px; margin-bottom: 5px;"></div>
