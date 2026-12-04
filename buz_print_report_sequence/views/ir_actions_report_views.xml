@@ -10,4 +10,27 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_transfer_print_order_tree" model="ir.ui.view">
+        <field name="name">ir.actions.report.transfer.print.order.tree</field>
+        <field name="model">ir.actions.report</field>
+        <field name="arch" type="xml">
+            <tree string="Transfer Print Order" create="0" delete="0" default_order="print_sequence, id">
+                <field name="print_sequence" widget="handle"/>
+                <field name="name" readonly="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_transfer_print_order" model="ir.actions.act_window">
+        <field name="name">Transfer Print Order</field>
+        <field name="res_model">ir.actions.report</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_transfer_print_order_tree"/>
+        <field name="domain" eval="[('model', '=', 'stock.picking'), ('binding_model_id', '=', ref('stock.model_stock_picking'))]"/>
+    </record>
+
+    <menuitem id="menu_transfer_print_order" name="Transfer Print Order"
+              parent="base.next_id_6" action="action_transfer_print_order"
+              groups="base.group_system"/>
 </odoo>
