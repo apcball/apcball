@@ -182,7 +182,7 @@
                      <div class="row mb-3">
                         <div class="col-4 offset-4 text-center">
                             <div class="doc-title" style=" padding: 10px; font-size: 24px;  line-height: 1; ">
-                                แบบฟอร์มยืมสินค้าโชว์
+                                ใบขออนุมัติยืมสินค้า (BG)
                             </div>
                         </div>
                     </div>
@@ -471,7 +471,7 @@
   
   
       <record id="action_request_borrow_equipment_form" model="ir.actions.report">
-          <field name="name">แบบฟอร์มยืมสินค้าโชว์</field>
+          <field name="name">ใบขออนุมัติยืมสินค้า (BG)</field>
           <field name="model">stock.picking</field>
           <field name="report_type">qweb-pdf</field>
           <field name="report_name">buz_inventory_delivery_report.request_borrow_equipment_form_document</field>
