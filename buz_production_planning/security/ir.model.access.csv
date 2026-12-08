@@ -18,3 +18,11 @@ access_plan_optime_mrp,plan.operation.time mrp read,model_buz_plan_operation_tim
 access_plan_optime_user,plan.operation.time user,model_buz_plan_operation_time,group_plan_user,1,0,0,0
 access_plan_create_docs_user,plan.create.documents.wizard user,model_buz_plan_create_documents_wizard,group_plan_user,1,1,1,1
 access_plan_create_docs_manager,plan.create.documents.wizard manager,model_buz_plan_create_documents_wizard,group_plan_manager,1,1,1,1
+access_sale_forecast_salesman,sale.forecast salesman,model_buz_sale_forecast,sales_team.group_sale_salesman,1,1,1,1
+access_sale_forecast_mrp,sale.forecast mrp read,model_buz_sale_forecast,mrp.group_mrp_user,1,0,0,0
+access_sale_forecast_plan_user,sale.forecast plan user,model_buz_sale_forecast,group_plan_user,1,1,0,0
+access_sale_forecast_plan_manager,sale.forecast plan manager,model_buz_sale_forecast,group_plan_manager,1,1,1,1
+access_sale_forecast_line_salesman,sale.forecast.line salesman,model_buz_sale_forecast_line,sales_team.group_sale_salesman,1,1,1,1
+access_sale_forecast_line_mrp,sale.forecast.line mrp read,model_buz_sale_forecast_line,mrp.group_mrp_user,1,0,0,0
+access_sale_forecast_line_plan_user,sale.forecast.line plan user,model_buz_sale_forecast_line,group_plan_user,1,1,0,0
+access_sale_forecast_line_plan_manager,sale.forecast.line plan manager,model_buz_sale_forecast_line,group_plan_manager,1,1,1,1

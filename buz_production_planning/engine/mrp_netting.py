@@ -63,6 +63,24 @@ def forecast_window(date_from, lookback_weeks, cutoff):
     return start, date_from
 
 
+def spread_month(month, qty, start, n_buckets):
+    """Spread a monthly quantity evenly over the days of ``month`` (any day of
+    the month) and sum it per weekly bucket. Days before ``start`` or after the
+    horizon are dropped: a forecast for days already gone is not demand."""
+    out = [0.0] * n_buckets
+    first = month.replace(day=1)
+    days = (first.replace(year=first.year + first.month // 12, month=first.month % 12 + 1) - first).days
+    rate = qty / days
+    for i in range(days):
+        day = first + timedelta(days=i)
+        if day < start:
+            continue
+        b = bucket_index(day, start, n_buckets)
+        if b is not None:
+            out[b] += rate
+    return out
+
+
 def net_product(onhand, receipts, demand, safety, min_batch, multiple, rounding=0.0):
     """Walk the buckets; return one entry per shortage (see PlanData docs)."""
     projected = onhand
@@ -150,6 +168,8 @@ class PlanData:
         self.delivery_refs = kw.get('delivery_refs', {})  # (pid, b) -> str
         self.forecast_avg = kw.get('forecast_avg', {})    # pid -> qty per week
         self.manual = kw.get('manual', {})    # (pid, b) -> manual forecast qty
+        self.sale_forecast = kw.get('sale_forecast', {})            # (pid, b) -> confirmed sale forecast
+        self.sale_forecast_refs = kw.get('sale_forecast_refs', {})  # (pid, b) -> str
         self.raw = kw.get('raw', {})          # pid -> [qty]*n  (open MO components)
         self.raw_refs = kw.get('raw_refs', {})
         self.receipts = kw.get('receipts', {})            # pid -> [qty]*n
@@ -307,23 +327,27 @@ def solve(data):
             raw = data.raw.get(pid, zeros())
             receipts = list(data.receipts.get(pid, zeros()))
 
-            # ---- demand per bucket: delivery + (forecast excess or manual)
+            # ---- demand per bucket: delivery + forecast excess
+            # Forecast target per bucket: run manual > confirmed sale forecast > average.
+            # Every target replaces the others and absorbs open orders (max, never sum).
             demand = zeros()
             fmethod = prm['forecast_method']
             avg = data.forecast_avg.get(pid, 0.0) if fmethod == 'avg' else 0.0
             for b in range(n):
                 manual = data.manual.get((pid, b), 0.0)
-                excess = max(0.0, avg - delivery[b])
-                # A manual forecast replaces the average, so it also absorbs open orders.
+                sale_fc = data.sale_forecast.get((pid, b), 0.0)
+                base = sale_fc if sale_fc > EPS else avg
+                excess = max(0.0, base - delivery[b])
                 eff = max(0.0, manual - delivery[b]) if manual > EPS else excess
                 if delivery[b] > EPS:
                     result.demand.append({
                         'product_id': pid, 'bucket_start': data.bucket_date(b), 'source': 'delivery',
                         'qty': delivery[b], 'origin_ref': data.delivery_refs.get((pid, b), '')})
-                if fmethod == 'manual' or avg > EPS or manual > EPS:
+                if fmethod == 'manual' or base > EPS or manual > EPS:
                     result.demand.append({
                         'product_id': pid, 'bucket_start': data.bucket_date(b), 'source': 'forecast',
-                        'qty': excess, 'qty_manual': manual})
+                        'qty': excess, 'qty_manual': manual,
+                        'origin_ref': data.sale_forecast_refs.get((pid, b), '') if sale_fc > EPS else ''})
                 if raw[b] > EPS:
                     result.demand.append({
                         'product_id': pid, 'bucket_start': data.bucket_date(b), 'source': 'dependent',
@@ -481,6 +505,29 @@ class PlanGatherer:
         weeks = days / 7.0
         return {pid: (q or 0.0) / weeks for pid, q in self.cr.fetchall()}
 
+    def _sale_forecast(self, start, n):
+        """Confirmed sale forecasts of the run's company, spread over the buckets.
+        Returns ({(pid, b): qty}, {(pid, b): 'SF/..., SF/...'})."""
+        end = start + timedelta(weeks=n)
+        lines = self.env['buz.sale.forecast.line'].search([
+            ('company_id', '=', self.run.company_id.id),
+            ('state', '=', 'confirmed'),
+            ('month', '>=', start.replace(day=1)),
+            ('month', '<', end),
+            ('qty', '>', 0),
+        ])
+        qty, refs = defaultdict(float), defaultdict(list)
+        for line in lines:
+            pid = line.product_id.id
+            for b, q in enumerate(spread_month(line.month, line.qty, start, n)):
+                if q <= EPS:
+                    continue
+                qty[(pid, b)] += q
+                if line.forecast_id.name not in refs[(pid, b)]:
+                    refs[(pid, b)].append(line.forecast_id.name)
+        return dict(qty), {
+            k: ", ".join(v[:5]) + (" …" if len(v) > 5 else "") for k, v in refs.items()}
+
     def _raw(self, start, n):
         self.cr.execute("""
             SELECT m.product_id, (m.date AT TIME ZONE 'UTC' AT TIME ZONE %s)::date,
@@ -609,6 +656,7 @@ class PlanGatherer:
         delivery, delivery_refs = self._delivery(start, n)
         raw, raw_refs = self._raw(start, n)
         forecast = self._forecast(run.date_from, run.forecast_lookback_weeks, cfg['history_cutoff'])
+        sale_fc, sale_fc_refs = self._sale_forecast(start, n)
         kept = self._kept() + self._other_plan_drafts()
         manual = {
             (l.product_id.id, (l.bucket_start - start).days // 7): l.qty_manual
@@ -618,6 +666,7 @@ class PlanGatherer:
             return DEFAULT_PARAM | params.get(pid, {})
 
         seeds = set(delivery) | set(raw) | {k['product_id'] for k in kept} | {p for p, _b in manual}
+        seeds |= {p for p, _b in sale_fc}
         seeds |= {pid for pid, q in forecast.items()
                   if q > EPS and allowed(pid)['forecast_method'] == 'avg'}
         seeds |= {pid for pid, prm in params.items() if prm['safety_stock'] > EPS}
@@ -648,6 +697,7 @@ class PlanGatherer:
             params=params, boms=boms,
             delivery={k: v for k, v in delivery.items() if k in ids}, delivery_refs=delivery_refs,
             forecast_avg=forecast, manual=manual,
+            sale_forecast=sale_fc, sale_forecast_refs=sale_fc_refs,
             raw={k: v for k, v in raw.items() if k in ids}, raw_refs=raw_refs,
             receipts=self._receipts(ids, start, n), onhand=self._onhand(products),
             kept=kept, allowed_picking_type_ids=run.picking_type_ids.ids, cfg=cfg,

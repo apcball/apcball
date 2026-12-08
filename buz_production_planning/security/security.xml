@@ -42,4 +42,38 @@
         <field name="model_id" ref="model_buz_plan_schedule_line"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_buz_sale_forecast_company" model="ir.rule">
+        <field name="name">Sale forecast: multi-company</field>
+        <field name="model_id" ref="model_buz_sale_forecast"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_buz_sale_forecast_own" model="ir.rule">
+        <field name="name">Sale forecast: own documents (salesperson)</field>
+        <field name="model_id" ref="model_buz_sale_forecast"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_buz_sale_forecast_all" model="ir.rule">
+        <field name="name">Sale forecast: all documents</field>
+        <field name="model_id" ref="model_buz_sale_forecast"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('sales_team.group_sale_salesman_all_leads')), Command.link(ref('group_plan_user')), Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
+    <record id="rule_buz_sale_forecast_line_company" model="ir.rule">
+        <field name="name">Sale forecast line: multi-company</field>
+        <field name="model_id" ref="model_buz_sale_forecast_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_buz_sale_forecast_line_own" model="ir.rule">
+        <field name="name">Sale forecast line: own documents (salesperson)</field>
+        <field name="model_id" ref="model_buz_sale_forecast_line"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_buz_sale_forecast_line_all" model="ir.rule">
+        <field name="name">Sale forecast line: all documents</field>
+        <field name="model_id" ref="model_buz_sale_forecast_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('sales_team.group_sale_salesman_all_leads')), Command.link(ref('group_plan_user')), Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
 </odoo>

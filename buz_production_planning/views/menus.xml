@@ -12,6 +12,10 @@
               action="action_buz_plan_suggestion" sequence="20"/>
     <menuitem id="menu_buz_plan_demand" name="Demand" parent="menu_buz_plan_root"
               action="action_buz_plan_demand_line" sequence="30"/>
+    <menuitem id="menu_buz_plan_sale_forecast" name="Sale Forecast" parent="menu_buz_plan_root"
+              action="action_buz_sale_forecast_all" sequence="25"/>
+    <menuitem id="menu_buz_plan_sale_forecast_analysis" name="Sale Forecast Analysis"
+              parent="menu_buz_plan_root" action="action_buz_sale_forecast_line" sequence="35"/>
     <menuitem id="menu_buz_plan_schedule" name="Schedule" parent="menu_buz_plan_root"
               action="action_buz_plan_schedule_line" sequence="40"/>
     <menuitem id="menu_buz_plan_gantt" name="Gantt" parent="menu_buz_plan_root"

@@ -9,3 +9,4 @@ from . import plan_dashboard
 from . import mrp_production
 from . import purchase_requisition
 from . import purchase_order
+from . import sale_forecast

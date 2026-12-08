@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sale forecast document -->
+    <record id="view_buz_sale_forecast_tree" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.tree</field>
+        <field name="model">buz.sale.forecast</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state == 'cancel'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="team_id" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="total_qty" optional="show"/>
+                <field name="create_date" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'confirmed'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_buz_sale_forecast_form" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.form</field>
+        <field name="model">buz.sale.forecast</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft"
+                            invisible="state == 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state == 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="status" invisible="state != 'draft'">
+                        Enter the quantity you expect to sell per product and month, then press
+                        <strong>Confirm</strong>. Only confirmed forecasts are used by production planning.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state != 'draft'"/>
+                            <field name="team_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="total_qty"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <tree editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="product_id"/>
+                                    <field name="month"/>
+                                    <field name="qty"/>
+                                    <field name="product_uom_id"/>
+                                    <field name="note" optional="show"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" readonly="state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_buz_sale_forecast_search" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.search</field>
+        <field name="model">buz.sale.forecast</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="partner_id"/>
+                <field name="line_ids" string="Product" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="my" string="My Forecasts" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="cancel" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Sales Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_buz_sale_forecast" model="ir.actions.act_window">
+        <field name="name">Sale Forecast</field>
+        <field name="res_model">buz.sale.forecast</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_my': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a sale forecast</p>
+            <p>Tell production planning how much you expect to sell per product and month.
+               Confirmed forecasts are used when a production plan is computed.</p>
+        </field>
+    </record>
+
+    <record id="action_buz_sale_forecast_all" model="ir.actions.act_window">
+        <field name="name">Sale Forecast</field>
+        <field name="res_model">buz.sale.forecast</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_confirmed': 1}</field>
+    </record>
+
+    <!-- Forecast lines: analysis for planners -->
+    <record id="view_buz_sale_forecast_line_tree" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.line.tree</field>
+        <field name="model">buz.sale.forecast.line</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="forecast_id"/>
+                <field name="month"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total"/>
+                <field name="product_uom_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="partner_id" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'confirmed'"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_buz_sale_forecast_line_pivot" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.line.pivot</field>
+        <field name="model">buz.sale.forecast.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="product_id" type="row"/>
+                <field name="month" interval="month" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_buz_sale_forecast_line_search" model="ir.ui.view">
+        <field name="name">buz.sale.forecast.line.search</field>
+        <field name="model">buz.sale.forecast.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="forecast_id"/>
+                <field name="user_id"/>
+                <field name="partner_id"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="month" string="Month" date="month"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'month:month'}"/>
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_buz_sale_forecast_line" model="ir.actions.act_window">
+        <field name="name">Sale Forecast Analysis</field>
+        <field name="res_model">buz.sale.forecast.line</field>
+        <field name="view_mode">pivot,tree</field>
+        <field name="context">{'search_default_confirmed': 1}</field>
+    </record>
+
+    <!-- Sales app entry for salespeople -->
+    <menuitem id="menu_buz_sale_forecast_sales" name="Sale Forecast" parent="sale.sale_order_menu"
+              action="action_buz_sale_forecast" sequence="40"
+              groups="sales_team.group_sale_salesman"/>
+</odoo>

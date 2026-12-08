@@ -133,26 +133,31 @@ msgstr "การดำเนินการ"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_needaction
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_needaction
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_needaction
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_needaction
 msgid "Action Needed"
 msgstr "ต้องดำเนินการ"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_ids
 msgid "Activities"
 msgstr "กิจกรรม"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_exception_decoration
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_exception_decoration
 msgid "Activity Exception Decoration"
 msgstr "การตกแต่งกิจกรรมที่มีข้อยกเว้น"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_state
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_state
 msgid "Activity State"
 msgstr "สถานะกิจกรรม"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_type_icon
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_type_icon
 msgid "Activity Type Icon"
 msgstr "ไอคอนประเภทกิจกรรม"
 
@@ -269,6 +274,7 @@ msgstr "อนุมัติแล้ว"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_attachment_count
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_attachment_count
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_attachment_count
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_attachment_count
 msgid "Attachment Count"
 msgstr "จำนวนไฟล์แนบ"
 
@@ -401,12 +407,15 @@ msgstr "ข้อเสนอแบบซื้อจะกลายเป็น
 #. module: buz_production_planning
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_create_documents_wizard_form
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_run_form
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
 msgid "Cancel"
 msgstr "ยกเลิก"
 
 #. module: buz_production_planning
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_run__state__cancel
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_suggestion__document_state__cancel
+#: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_sale_forecast__state__cancel
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Cancelled"
 msgstr "ยกเลิกแล้ว"
 
@@ -416,6 +425,8 @@ msgstr "ยกเลิกแล้ว"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__company_id
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__company_id
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__company_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__company_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__company_id
 msgid "Company"
 msgstr "บริษัท"
 
@@ -462,6 +473,9 @@ msgstr "การตั้งค่า"
 
 #. module: buz_production_planning
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_run__state__confirmed
+#: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_sale_forecast__state__confirmed
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Confirmed"
 msgstr "ยืนยันแล้ว"
 
@@ -501,6 +515,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__create_uid
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__create_uid
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__create_uid
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__create_uid
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__create_uid
 msgid "Created by"
 msgstr "สร้างโดย"
 
@@ -511,6 +527,8 @@ msgstr "สร้างโดย"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__create_date
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__create_date
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__create_date
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__create_date
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__create_date
 msgid "Created on"
 msgstr "สร้างเมื่อ"
 
@@ -615,6 +633,8 @@ msgstr "ความต้องการต่อเนื่อง"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__display_name
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__display_name
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__display_name
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__display_name
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__display_name
 msgid "Display Name"
 msgstr "ชื่อที่แสดง"
 
@@ -670,6 +690,9 @@ msgstr "ใบสั่งงานที่เสร็จแล้ว"
 #. module: buz_production_planning
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_run__state__draft
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_suggestion__document_state__draft
+#: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_sale_forecast__state__draft
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Draft"
 msgstr "ฉบับร่าง"
 
@@ -712,6 +735,7 @@ msgstr "คำอธิบาย"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_follower_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_follower_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_follower_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_follower_ids
 msgid "Followers"
 msgstr "ผู้ติดตาม"
 
@@ -719,17 +743,20 @@ msgstr "ผู้ติดตาม"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_partner_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_partner_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_partner_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_partner_ids
 msgid "Followers (Partners)"
 msgstr "ผู้ติดตาม (พาร์ทเนอร์)"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__activity_type_icon
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__activity_type_icon
 msgid "Font awesome icon e.g. fa-tasks"
 msgstr "ไอคอน Font awesome เช่น fa-tasks"
 
 #. module: buz_production_planning
 #: model:ir.model.fields.selection,name:buz_production_planning.selection__buz_plan_demand_line__source__forecast
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_demand_line_search
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__forecast_id
 msgid "Forecast"
 msgstr "พยากรณ์"
 
@@ -771,6 +798,8 @@ msgstr "Gantt"
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_product_param_search
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_schedule_line_search
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_suggestion_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Group By"
 msgstr "จัดกลุ่มตาม"
 
@@ -783,6 +812,7 @@ msgstr "มีเอกสารแล้ว"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__has_message
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__has_message
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__has_message
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__has_message
 msgid "Has Message"
 msgstr "มีข้อความ"
 
@@ -841,16 +871,20 @@ msgstr ""
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__id
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__id
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__id
 msgid "ID"
 msgstr "ID"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_exception_icon
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_exception_icon
 msgid "Icon"
 msgstr "ไอคอน"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__activity_exception_icon
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__activity_exception_icon
 msgid "Icon to indicate an exception activity."
 msgstr "ไอคอนที่แสดงกิจกรรมที่มีข้อยกเว้น"
 
@@ -858,6 +892,7 @@ msgstr "ไอคอนที่แสดงกิจกรรมที่มี
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_product_param__message_needaction
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__message_needaction
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__message_needaction
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr "หากเลือก ข้อความใหม่ต้องการความสนใจจากคุณ"
 
@@ -868,6 +903,8 @@ msgstr "หากเลือก ข้อความใหม่ต้อง�
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__message_has_sms_error
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__message_has_error
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__message_has_sms_error
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__message_has_error
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr "หากเลือก ข้อความบางรายการส่งไม่สำเร็จ"
 
@@ -885,6 +922,7 @@ msgstr "จำนวนที่กำลังเข้า"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_is_follower
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_is_follower
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_is_follower
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_is_follower
 msgid "Is Follower"
 msgstr "เป็นผู้ติดตาม"
 
@@ -910,6 +948,8 @@ msgstr "กำหนดด้วยมือ"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__write_uid
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__write_uid
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__write_uid
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__write_uid
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__write_uid
 msgid "Last Updated by"
 msgstr "ปรับปรุงล่าสุดโดย"
 
@@ -920,6 +960,8 @@ msgstr "ปรับปรุงล่าสุดโดย"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__write_date
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__write_date
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__write_date
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__write_date
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__write_date
 msgid "Last Updated on"
 msgstr "ปรับปรุงล่าสุดเมื่อ"
 
@@ -1012,6 +1054,7 @@ msgstr "ใบสั่งผลิตที่สร้างจากแผน
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_has_error
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_has_error
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_has_error
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_has_error
 msgid "Message Delivery error"
 msgstr "ข้อผิดพลาดในการส่งข้อความ"
 
@@ -1019,6 +1062,7 @@ msgstr "ข้อผิดพลาดในการส่งข้อควา
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_ids
 msgid "Messages"
 msgstr "ข้อความ"
 
@@ -1058,11 +1102,13 @@ msgstr ""
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__my_activity_date_deadline
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__my_activity_date_deadline
 msgid "My Activity Deadline"
 msgstr "กำหนดเวลากิจกรรมของฉัน"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__name
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__name
 msgid "Name"
 msgstr "ชื่อ"
 
@@ -1084,6 +1130,9 @@ msgstr "ต้องตรวจสอบ"
 #: code:addons/buz_production_planning/models/plan_run.py:0
 #: code:addons/buz_production_planning/models/plan_run.py:0
 #, python-format
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
 msgid "New"
 msgstr "ใหม่"
 
@@ -1096,21 +1145,25 @@ msgstr "ถัดไป"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_calendar_event_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_calendar_event_id
 msgid "Next Activity Calendar Event"
 msgstr "กิจกรรมปฏิทินถัดไป"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_date_deadline
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr "กำหนดเวลากิจกรรมถัดไป"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_summary
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_summary
 msgid "Next Activity Summary"
 msgstr "สรุปกิจกรรมถัดไป"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_type_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_type_id
 msgid "Next Activity Type"
 msgstr "ประเภทกิจกรรมถัดไป"
 
@@ -1268,6 +1321,7 @@ msgstr "ไม่มีอะไรให้ปรับใช้: จัดต�
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_needaction_counter
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_needaction_counter
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_needaction_counter
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_needaction_counter
 msgid "Number of Actions"
 msgstr "จำนวนการดำเนินการ"
 
@@ -1275,6 +1329,7 @@ msgstr "จำนวนการดำเนินการ"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_has_error_counter
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_has_error_counter
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_has_error_counter
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_has_error_counter
 msgid "Number of errors"
 msgstr "จำนวนข้อผิดพลาด"
 
@@ -1282,6 +1337,7 @@ msgstr "จำนวนข้อผิดพลาด"
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_product_param__message_needaction_counter
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__message_needaction_counter
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__message_needaction_counter
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__message_needaction_counter
 msgid "Number of messages requiring action"
 msgstr "จำนวนข้อความที่ต้องดำเนินการ"
 
@@ -1289,6 +1345,7 @@ msgstr "จำนวนข้อความที่ต้องดำเนิ
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_product_param__message_has_error_counter
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__message_has_error_counter
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__message_has_error_counter
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr "จำนวนข้อความที่ส่งไม่สำเร็จ"
 
@@ -1504,6 +1561,9 @@ msgstr "ก่อนหน้า"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__product_id
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_demand_line_search
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_product_param_form
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__product_id
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Product"
 msgstr "สินค้า"
 
@@ -1643,6 +1703,7 @@ msgstr "RFQ ที่แผนนี้สร้างโดยตรง รว�
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__rating_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__rating_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__rating_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__rating_ids
 msgid "Ratings"
 msgstr "การให้คะแนน"
 
@@ -1672,6 +1733,7 @@ msgstr "กลับเป็น 'เสนอ'"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__activity_user_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__activity_user_id
 msgid "Responsible User"
 msgstr "ผู้รับผิดชอบ"
 
@@ -1692,6 +1754,7 @@ msgstr "รัน"
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__message_has_sms_error
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__message_has_sms_error
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__message_has_sms_error
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr "ข้อผิดพลาดในการส่ง SMS"
 
@@ -1849,17 +1912,21 @@ msgstr "วันแรกของสัปดาห์แรก (วันจ�
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__state
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_schedule_line__state
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__state
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__state
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__state
 msgid "State"
 msgstr "สถานะ"
 
 #. module: buz_production_planning
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_schedule_line_search
 #: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_plan_suggestion_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
 msgid "Status"
 msgstr "สถานะ"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__activity_state
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__activity_state
 msgid ""
 "Status based on activities\n"
 "Overdue: Due date is already passed\n"
@@ -2167,11 +2234,13 @@ msgstr "วันนี้"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__activity_exception_decoration
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__activity_exception_decoration
 msgid "Type of the exception activity on record."
 msgstr "ประเภทของกิจกรรมที่มีข้อยกเว้นในระเบียน"
 
 #. module: buz_production_planning
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__uom_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__product_uom_id
 msgid "Unit"
 msgstr "หน่วย"
 
@@ -2219,6 +2288,7 @@ msgstr "คลังที่นับเป็นสต็อกที่ใช
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_product_param__website_message_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_run__website_message_ids
 #: model:ir.model.fields,field_description:buz_production_planning.field_buz_plan_suggestion__website_message_ids
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__website_message_ids
 msgid "Website Messages"
 msgstr "ข้อความจากเว็บไซต์"
 
@@ -2226,6 +2296,7 @@ msgstr "ข้อความจากเว็บไซต์"
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_product_param__website_message_ids
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_run__website_message_ids
 #: model:ir.model.fields,help:buz_production_planning.field_buz_plan_suggestion__website_message_ids
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__website_message_ids
 msgid "Website communication history"
 msgstr "ประวัติการสื่อสารของเว็บไซต์"
 
@@ -2723,3 +2794,172 @@ msgstr "ข้อเสนอไปถึงขั้นไหนแล้ว: �
 #, python-format
 msgid "No suggestions in this plan. Click Compute Plan first."
 msgstr "แผนนี้ยังไม่มีข้อเสนอ กด 'คำนวณแผน' ก่อน"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
+msgid "Confirm"
+msgstr "ยืนยัน"
+
+#. module: buz_production_planning
+#: model_terms:ir.actions.act_window,help:buz_production_planning.action_buz_sale_forecast
+msgid "Create a sale forecast"
+msgstr "สร้างประมาณการขาย"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__partner_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__partner_id
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
+msgid "Customer"
+msgstr "ลูกค้า"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
+msgid ""
+"Enter the quantity you expect to sell per product and month, then press\n"
+"                        <strong>Confirm</strong>. Only confirmed forecasts are used by production planning."
+msgstr ""
+"ใส่จำนวนที่คาดว่าจะขายต่อสินค้าต่อเดือน แล้วกด\n"
+"                        <strong>Confirm</strong> วางแผนการผลิตใช้เฉพาะประมาณการที่ยืนยันแล้ว"
+
+#. module: buz_production_planning
+#: model:ir.model.constraint,message:buz_production_planning.constraint_buz_sale_forecast_line_qty_nonneg
+msgid "Forecast quantity cannot be negative."
+msgstr "จำนวนประมาณการต้องไม่ติดลบ"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__line_ids
+msgid "Lines"
+msgstr "รายการ"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__month
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+msgid "Month"
+msgstr "เดือน"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast_line__month
+msgid ""
+"Month of the expected sales. Any day can be picked; it is stored as the 1st."
+" Planning spreads the quantity evenly over the days of the month."
+msgstr "เดือนที่คาดว่าจะขาย เลือกวันไหนก็ได้ ระบบเก็บเป็นวันที่ 1 วางแผนการผลิตจะเฉลี่ยจำนวนตามจำนวนวันของเดือน"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
+msgid "My Forecasts"
+msgstr "ประมาณการของฉัน"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__note
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__note
+msgid "Note"
+msgstr "หมายเหตุ"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
+msgid "Notes"
+msgstr "หมายเหตุ"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__state
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast_line__state
+msgid "Only confirmed forecasts are used by production planning."
+msgstr "วางแผนการผลิตใช้เฉพาะประมาณการที่ยืนยันแล้ว"
+
+#. module: buz_production_planning
+#. odoo-python
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#, python-format
+msgid "Only draft sale forecasts can be changed. Reset it to draft first."
+msgstr "แก้ไขได้เฉพาะประมาณการขายที่เป็นร่าง กด Reset to Draft ก่อน"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast__partner_id
+#: model:ir.model.fields,help:buz_production_planning.field_buz_sale_forecast_line__partner_id
+msgid ""
+"Optional. For information only: the plan uses the total per product and "
+"month."
+msgstr "ไม่บังคับ ใช้เพื่อดูข้อมูลเท่านั้น แผนใช้ยอดรวมต่อสินค้าต่อเดือน"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
+msgid "Products"
+msgstr "สินค้า"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__qty
+msgid "Quantity"
+msgstr "จำนวน"
+
+#. module: buz_production_planning
+#. odoo-python
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#, python-format
+msgid "Reset a confirmed sale forecast to draft or cancel it before deleting."
+msgstr "ประมาณการขายที่ยืนยันแล้ว ต้อง Reset to Draft หรือยกเลิกก่อนลบ"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_form
+msgid "Reset to Draft"
+msgstr "กลับเป็นร่าง"
+
+#. module: buz_production_planning
+#: model:ir.actions.act_window,name:buz_production_planning.action_buz_sale_forecast
+#: model:ir.actions.act_window,name:buz_production_planning.action_buz_sale_forecast_all
+#: model:ir.model,name:buz_production_planning.model_buz_sale_forecast
+#: model:ir.ui.menu,name:buz_production_planning.menu_buz_plan_sale_forecast
+#: model:ir.ui.menu,name:buz_production_planning.menu_buz_sale_forecast_sales
+msgid "Sale Forecast"
+msgstr "ประมาณการขาย"
+
+#. module: buz_production_planning
+#: model:ir.actions.act_window,name:buz_production_planning.action_buz_sale_forecast_line
+#: model:ir.ui.menu,name:buz_production_planning.menu_buz_plan_sale_forecast_analysis
+msgid "Sale Forecast Analysis"
+msgstr "วิเคราะห์ประมาณการขาย"
+
+#. module: buz_production_planning
+#: model:ir.model,name:buz_production_planning.model_buz_sale_forecast_line
+msgid "Sale Forecast Line"
+msgstr "รายการประมาณการขาย"
+
+#. module: buz_production_planning
+#. odoo-python
+#: code:addons/buz_production_planning/models/sale_forecast.py:0
+#, python-format
+msgid "Sale forecast %s has no quantity to confirm."
+msgstr "ประมาณการขาย %s ยังไม่มีจำนวนให้ยืนยัน"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__team_id
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
+msgid "Sales Team"
+msgstr "ทีมขาย"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__user_id
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast_line__user_id
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_search
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_search
+msgid "Salesperson"
+msgstr "พนักงานขาย"
+
+#. module: buz_production_planning
+#: model_terms:ir.actions.act_window,help:buz_production_planning.action_buz_sale_forecast
+msgid ""
+"Tell production planning how much you expect to sell per product and month.\n"
+"               Confirmed forecasts are used when a production plan is computed."
+msgstr ""
+"แจ้งฝ่ายวางแผนการผลิตว่าคาดว่าจะขายสินค้าแต่ละตัวเท่าไรในแต่ละเดือน\n"
+"               ประมาณการที่ยืนยันแล้วจะถูกใช้เมื่อคำนวณแผนการผลิต"
+
+#. module: buz_production_planning
+#: model_terms:ir.ui.view,arch_db:buz_production_planning.view_buz_sale_forecast_line_tree
+msgid "Total"
+msgstr "รวม"
+
+#. module: buz_production_planning
+#: model:ir.model.fields,field_description:buz_production_planning.field_buz_sale_forecast__total_qty
+msgid "Total Qty"
+msgstr "จำนวนรวม"
