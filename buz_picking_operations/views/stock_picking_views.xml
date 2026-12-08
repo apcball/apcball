@@ -5,6 +5,9 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='note']" position="attributes">
+                <attribute name="required">picking_type_code == 'internal'</attribute>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Additional Information">
                     <group>
