@@ -1,0 +1,1014 @@
+{
+ "mode": "COMMIT",
+ "groups": [
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 12",
+   "lines": 4,
+   "target_partner": 232,
+   "moves": [
+    [
+     231,
+     -5212.69
+    ]
+   ],
+   "full_reconcile_ids": [
+    32971,
+    32972
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 13",
+   "lines": 7,
+   "target_partner": 246,
+   "moves": [
+    [
+     3728,
+     -5072.34
+    ]
+   ],
+   "full_reconcile_ids": [
+    32973,
+    32974
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 14",
+   "lines": 4,
+   "target_partner": 248,
+   "moves": [
+    [
+     19741,
+     -4125.65
+    ]
+   ],
+   "full_reconcile_ids": [
+    32975,
+    32976
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 23",
+   "lines": 4,
+   "target_partner": 486,
+   "moves": [
+    [
+     22212,
+     -1.93
+    ]
+   ],
+   "full_reconcile_ids": [
+    32977,
+    32978
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 30",
+   "lines": 3,
+   "target_partner": 14691,
+   "moves": [
+    [
+     14856,
+     -73744.4
+    ]
+   ],
+   "full_reconcile_ids": [
+    32979,
+    32980
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0013",
+   "lines": 2,
+   "target_partner": 13946,
+   "moves": [
+    [
+     14836,
+     -2990.0
+    ]
+   ],
+   "full_reconcile_ids": [
+    32981,
+    32982
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0037",
+   "lines": 2,
+   "target_partner": 14584,
+   "moves": [
+    [
+     19454,
+     -790.0
+    ]
+   ],
+   "full_reconcile_ids": [
+    32983,
+    32984
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0051",
+   "lines": 2,
+   "target_partner": 12373,
+   "moves": [
+    [
+     11556,
+     -21914.02
+    ]
+   ],
+   "full_reconcile_ids": [
+    32985,
+    32986
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0058",
+   "lines": 2,
+   "target_partner": 8952,
+   "moves": [
+    [
+     8642,
+     -160.35
+    ]
+   ],
+   "full_reconcile_ids": [
+    32987,
+    32988
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0069",
+   "lines": 2,
+   "target_partner": 16795,
+   "moves": [
+    [
+     18443,
+     -2450.0
+    ]
+   ],
+   "full_reconcile_ids": [
+    32989,
+    32990
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0098",
+   "lines": 2,
+   "target_partner": 293,
+   "moves": [
+    [
+     9377,
+     -590.0
+    ]
+   ],
+   "full_reconcile_ids": [
+    32991,
+    32992
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0134",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    32993,
+    32994
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0135",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    32995,
+    32996
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0136",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    32997,
+    32998
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0137",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    32999,
+    33000
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0138",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    33001,
+    33002
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0139",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -2445.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    33003,
+    33004
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0140",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -1220.36
+    ]
+   ],
+   "full_reconcile_ids": [
+    33005,
+    33006
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0142",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -3050.89
+    ]
+   ],
+   "full_reconcile_ids": [
+    33007,
+    33008
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0143",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     229,
+     -19406.8
+    ]
+   ],
+   "full_reconcile_ids": [
+    33009,
+    33010
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0144",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     20253,
+     -16728.79
+    ]
+   ],
+   "full_reconcile_ids": [
+    33011,
+    33012
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0145",
+   "lines": 2,
+   "target_partner": 17218,
+   "moves": [
+    [
+     20253,
+     -1822.05
+    ]
+   ],
+   "full_reconcile_ids": [
+    33013,
+    33014
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0148",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     17218,
+     -10152.55
+    ]
+   ],
+   "full_reconcile_ids": [
+    33015,
+    33016
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0149",
+   "lines": 2,
+   "target_partner": 20253,
+   "moves": [
+    [
+     2151,
+     -11644.08
+    ]
+   ],
+   "full_reconcile_ids": [
+    33017,
+    33018
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0154",
+   "lines": 2,
+   "target_partner": 23839,
+   "moves": [
+    [
+     2151,
+     -8796.62
+    ]
+   ],
+   "full_reconcile_ids": [
+    33019,
+    33020
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0157",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     1548,
+     -18610.17
+    ]
+   ],
+   "full_reconcile_ids": [
+    33021,
+    33022
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0158",
+   "lines": 2,
+   "target_partner": 2151,
+   "moves": [
+    [
+     20253,
+     -1525.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    33023,
+    33024
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0163",
+   "lines": 2,
+   "target_partner": 222,
+   "moves": [
+    [
+     775,
+     -36302.21
+    ]
+   ],
+   "full_reconcile_ids": [
+    33025,
+    33026
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0167",
+   "lines": 2,
+   "target_partner": 222,
+   "moves": [
+    [
+     775,
+     -247.35
+    ]
+   ],
+   "full_reconcile_ids": [
+    33027,
+    33028
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0185",
+   "lines": 2,
+   "target_partner": 22526,
+   "moves": [
+    [
+     430,
+     -41302.0
+    ]
+   ],
+   "full_reconcile_ids": [
+    33029,
+    33030
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0187",
+   "lines": 15,
+   "target_partner": 3840,
+   "moves": [
+    [
+     12140,
+     -404096.2
+    ]
+   ],
+   "full_reconcile_ids": [
+    33031,
+    33032
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0195",
+   "lines": 4,
+   "target_partner": 475,
+   "moves": [
+    [
+     17127,
+     -23390.2
+    ]
+   ],
+   "full_reconcile_ids": [
+    33033,
+    33034
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0201",
+   "lines": 2,
+   "target_partner": 228,
+   "moves": [
+    [
+     1288,
+     -2286.5
+    ]
+   ],
+   "full_reconcile_ids": [
+    33035,
+    33036
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0202",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -2286.5
+    ]
+   ],
+   "full_reconcile_ids": [
+    33037,
+    33038
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0203",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -49046.54
+    ]
+   ],
+   "full_reconcile_ids": [
+    33039,
+    33040
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0204",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -101947.02
+    ]
+   ],
+   "full_reconcile_ids": [
+    33041,
+    33042
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0205",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -2286.5
+    ]
+   ],
+   "full_reconcile_ids": [
+    33043,
+    33044
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0206",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -49046.54
+    ]
+   ],
+   "full_reconcile_ids": [
+    33045,
+    33046
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0207",
+   "lines": 2,
+   "target_partner": 1288,
+   "moves": [
+    [
+     228,
+     -101947.02
+    ]
+   ],
+   "full_reconcile_ids": [
+    33047,
+    33048
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0214",
+   "lines": 2,
+   "target_partner": 2154,
+   "moves": [
+    [
+     18282,
+     -1199.47
+    ]
+   ],
+   "full_reconcile_ids": [
+    33049,
+    33050
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0219",
+   "lines": 2,
+   "target_partner": 20556,
+   "moves": [
+    [
+     263,
+     -986.01
+    ]
+   ],
+   "full_reconcile_ids": [
+    33051,
+    33052
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0229",
+   "lines": 2,
+   "target_partner": 18659,
+   "moves": [
+    [
+     223,
+     -2175.01
+    ]
+   ],
+   "full_reconcile_ids": [
+    33053,
+    33054
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0231",
+   "lines": 2,
+   "target_partner": 21106,
+   "moves": [
+    [
+     264,
+     -1677.23
+    ]
+   ],
+   "full_reconcile_ids": [
+    33055,
+    33056
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0232",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -4879.2
+    ]
+   ],
+   "full_reconcile_ids": [
+    33057,
+    33058
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0233",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -28157.05
+    ]
+   ],
+   "full_reconcile_ids": [
+    33059,
+    33060
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0234",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -11791.4
+    ]
+   ],
+   "full_reconcile_ids": [
+    33061,
+    33062
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0235",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -24253.69
+    ]
+   ],
+   "full_reconcile_ids": [
+    33063,
+    33064
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0236",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -11840.19
+    ]
+   ],
+   "full_reconcile_ids": [
+    33065,
+    33066
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0237",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -7420.45
+    ]
+   ],
+   "full_reconcile_ids": [
+    33067,
+    33068
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0238",
+   "lines": 2,
+   "target_partner": 22434,
+   "moves": [
+    [
+     264,
+     -5539.93
+    ]
+   ],
+   "full_reconcile_ids": [
+    33069,
+    33070
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0244",
+   "lines": 2,
+   "target_partner": 19326,
+   "moves": [
+    [
+     246,
+     -1423.1
+    ]
+   ],
+   "full_reconcile_ids": [
+    33071,
+    33072
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0245",
+   "lines": 2,
+   "target_partner": 19326,
+   "moves": [
+    [
+     246,
+     -284.62
+    ]
+   ],
+   "full_reconcile_ids": [
+    33073,
+    33074
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0246",
+   "lines": 2,
+   "target_partner": 19326,
+   "moves": [
+    [
+     246,
+     -30149.39
+    ]
+   ],
+   "full_reconcile_ids": [
+    33075,
+    33076
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0247",
+   "lines": 2,
+   "target_partner": 19326,
+   "moves": [
+    [
+     246,
+     -30149.39
+    ]
+   ],
+   "full_reconcile_ids": [
+    33077,
+    33078
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0248",
+   "lines": 2,
+   "target_partner": 19326,
+   "moves": [
+    [
+     246,
+     -8782.56
+    ]
+   ],
+   "full_reconcile_ids": [
+    33079,
+    33080
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0260",
+   "lines": 2,
+   "target_partner": 19794,
+   "moves": [
+    [
+     232,
+     -56994.96
+    ]
+   ],
+   "full_reconcile_ids": [
+    33081,
+    33082
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0261",
+   "lines": 2,
+   "target_partner": 19794,
+   "moves": [
+    [
+     232,
+     -35847.48
+    ]
+   ],
+   "full_reconcile_ids": [
+    33083,
+    33084
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "GEN",
+   "group": "R0274",
+   "lines": 2,
+   "target_partner": 13371,
+   "moves": [
+    [
+     16127,
+     -1273.3
+    ]
+   ],
+   "full_reconcile_ids": [
+    33085,
+    33086
+   ],
+   "status": "ok"
+  }
+ ],
+ "jv": {
+  "id": 77913,
+  "name": "JV/2610110",
+  "date": "2026-10-31",
+  "lines": 116,
+  "amount_total": 1303690.85
+ },
+ "new_moves": [
+  [
+   77913,
+   "JV/2610110",
+   "entry",
+   "2026-10-31",
+   1303690.85
+  ]
+ ],
+ "open_before": 5241,
+ "open_after": 5098,
+ "residual_before": 95344292.22,
+ "residual_after": 95344292.22,
+ "summary": {
+  "ok": 58
+ }
+}

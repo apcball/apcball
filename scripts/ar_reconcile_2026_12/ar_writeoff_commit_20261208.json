@@ -1,0 +1,1051 @@
+{
+ "mode": "COMMIT",
+ "groups": [
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 10",
+   "lines": 4,
+   "diff": -0.04,
+   "jv_line_id": 253427,
+   "full_reconcile_ids": [
+    32645
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 11",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253429,
+   "full_reconcile_ids": [
+    32646
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "JVP",
+   "group": "JV/2610108 บรรทัด 16",
+   "lines": 2,
+   "diff": 0.09,
+   "jv_line_id": 253431,
+   "full_reconcile_ids": [
+    32647
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-082",
+   "lines": 3,
+   "diff": 0.21,
+   "jv_line_id": 253433,
+   "full_reconcile_ids": [
+    32648
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-083",
+   "lines": 3,
+   "diff": 0.03,
+   "jv_line_id": 253435,
+   "full_reconcile_ids": [
+    32649
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-084",
+   "lines": 3,
+   "diff": 0.01,
+   "jv_line_id": 253437,
+   "full_reconcile_ids": [
+    32650
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-086",
+   "lines": 2,
+   "diff": 0.07,
+   "jv_line_id": 253439,
+   "full_reconcile_ids": [
+    32651
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-087",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253441,
+   "full_reconcile_ids": [
+    32652
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-088",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253443,
+   "full_reconcile_ids": [
+    32653
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-089",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253445,
+   "full_reconcile_ids": [
+    32654
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-090",
+   "lines": 3,
+   "diff": 0.03,
+   "jv_line_id": 253447,
+   "full_reconcile_ids": [
+    32655
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-091",
+   "lines": 2,
+   "diff": 0.04,
+   "jv_line_id": 253449,
+   "full_reconcile_ids": [
+    32656
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-092",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253451,
+   "full_reconcile_ids": [
+    32657
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-093",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253453,
+   "full_reconcile_ids": [
+    32658
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-094",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253455,
+   "full_reconcile_ids": [
+    32659
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-095",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253457,
+   "full_reconcile_ids": [
+    32660
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-096",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253459,
+   "full_reconcile_ids": [
+    32661
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-097",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253461,
+   "full_reconcile_ids": [
+    32662
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-098",
+   "lines": 2,
+   "diff": -0.1,
+   "jv_line_id": 253463,
+   "full_reconcile_ids": [
+    32663
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-099",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253465,
+   "full_reconcile_ids": [
+    32664
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-100",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253467,
+   "full_reconcile_ids": [
+    32665
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-101",
+   "lines": 2,
+   "diff": 0.05,
+   "jv_line_id": 253469,
+   "full_reconcile_ids": [
+    32666
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-102",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253471,
+   "full_reconcile_ids": [
+    32667
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-103",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253473,
+   "full_reconcile_ids": [
+    32668
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-105",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253475,
+   "full_reconcile_ids": [
+    32669
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-106",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253477,
+   "full_reconcile_ids": [
+    32670
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-107",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253479,
+   "full_reconcile_ids": [
+    32671
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-108",
+   "lines": 2,
+   "diff": -0.48,
+   "jv_line_id": 253481,
+   "full_reconcile_ids": [
+    32672
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-109",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253483,
+   "full_reconcile_ids": [
+    32673
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-110",
+   "lines": 2,
+   "diff": 0.05,
+   "jv_line_id": 253485,
+   "full_reconcile_ids": [
+    32674
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-111",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253487,
+   "full_reconcile_ids": [
+    32675
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-112",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253489,
+   "full_reconcile_ids": [
+    32676
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-113",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253491,
+   "full_reconcile_ids": [
+    32677
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-114",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253493,
+   "full_reconcile_ids": [
+    32678
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-115",
+   "lines": 2,
+   "diff": 0.7,
+   "jv_line_id": 253495,
+   "full_reconcile_ids": [
+    32679
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-116",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253497,
+   "full_reconcile_ids": [
+    32680
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-117",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253499,
+   "full_reconcile_ids": [
+    32681
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-118",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253501,
+   "full_reconcile_ids": [
+    32682
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-119",
+   "lines": 2,
+   "diff": 0.05,
+   "jv_line_id": 253503,
+   "full_reconcile_ids": [
+    32683
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-120",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253505,
+   "full_reconcile_ids": [
+    32684
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-121",
+   "lines": 2,
+   "diff": 0.66,
+   "jv_line_id": 253507,
+   "full_reconcile_ids": [
+    32685
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-122",
+   "lines": 2,
+   "diff": 0.14,
+   "jv_line_id": 253509,
+   "full_reconcile_ids": [
+    32686
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-123",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253511,
+   "full_reconcile_ids": [
+    32687
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-124",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253513,
+   "full_reconcile_ids": [
+    32688
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-125",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253515,
+   "full_reconcile_ids": [
+    32689
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-126",
+   "lines": 2,
+   "diff": 0.04,
+   "jv_line_id": 253517,
+   "full_reconcile_ids": [
+    32690
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-127",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253519,
+   "full_reconcile_ids": [
+    32691
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-128",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253521,
+   "full_reconcile_ids": [
+    32692
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-129",
+   "lines": 2,
+   "diff": 0.26,
+   "jv_line_id": 253523,
+   "full_reconcile_ids": [
+    32693
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-130",
+   "lines": 2,
+   "diff": 0.29,
+   "jv_line_id": 253525,
+   "full_reconcile_ids": [
+    32694
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-131",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253527,
+   "full_reconcile_ids": [
+    32695
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-132",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253529,
+   "full_reconcile_ids": [
+    32696
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-133",
+   "lines": 2,
+   "diff": 0.12,
+   "jv_line_id": 253531,
+   "full_reconcile_ids": [
+    32697
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-134",
+   "lines": 2,
+   "diff": 0.04,
+   "jv_line_id": 253533,
+   "full_reconcile_ids": [
+    32698
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-135",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253535,
+   "full_reconcile_ids": [
+    32699
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-136",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253537,
+   "full_reconcile_ids": [
+    32700
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-137",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253539,
+   "full_reconcile_ids": [
+    32701
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-138",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253541,
+   "full_reconcile_ids": [
+    32702
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-139",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253543,
+   "full_reconcile_ids": [
+    32703
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-140",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253545,
+   "full_reconcile_ids": [
+    32704
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-141",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253547,
+   "full_reconcile_ids": [
+    32705
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-142",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253549,
+   "full_reconcile_ids": [
+    32706
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-143",
+   "lines": 2,
+   "diff": 0.1,
+   "jv_line_id": 253551,
+   "full_reconcile_ids": [
+    32707
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-144",
+   "lines": 2,
+   "diff": 0.04,
+   "jv_line_id": 253553,
+   "full_reconcile_ids": [
+    32708
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "CUC-145",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253555,
+   "full_reconcile_ids": [
+    32709
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "SHOPEE-008",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253557,
+   "full_reconcile_ids": [
+    32710
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "SHOPEE-011",
+   "lines": 2,
+   "diff": 0.86,
+   "jv_line_id": 253559,
+   "full_reconcile_ids": [
+    32711
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-009",
+   "lines": 3,
+   "diff": 0.04,
+   "jv_line_id": 253561,
+   "full_reconcile_ids": [
+    32712
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-010",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253563,
+   "full_reconcile_ids": [
+    32713
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-011",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253565,
+   "full_reconcile_ids": [
+    32714
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-012",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253567,
+   "full_reconcile_ids": [
+    32715
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-013",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253569,
+   "full_reconcile_ids": [
+    32716
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-015",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253571,
+   "full_reconcile_ids": [
+    32717
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-016",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253573,
+   "full_reconcile_ids": [
+    32718
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-017",
+   "lines": 2,
+   "diff": 4.86,
+   "jv_line_id": 253575,
+   "full_reconcile_ids": [
+    32719
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-018",
+   "lines": 2,
+   "diff": 2.57,
+   "jv_line_id": 253577,
+   "full_reconcile_ids": [
+    32720
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-019",
+   "lines": 2,
+   "diff": 0.03,
+   "jv_line_id": 253579,
+   "full_reconcile_ids": [
+    32721
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-021",
+   "lines": 2,
+   "diff": 0.09,
+   "jv_line_id": 253581,
+   "full_reconcile_ids": [
+    32722
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-022",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253583,
+   "full_reconcile_ids": [
+    32723
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-023",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253585,
+   "full_reconcile_ids": [
+    32724
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-024",
+   "lines": 2,
+   "diff": -0.02,
+   "jv_line_id": 253587,
+   "full_reconcile_ids": [
+    32725
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-025",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253589,
+   "full_reconcile_ids": [
+    32726
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-026",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253591,
+   "full_reconcile_ids": [
+    32727
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-027",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253593,
+   "full_reconcile_ids": [
+    32728
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-028",
+   "lines": 2,
+   "diff": -0.01,
+   "jv_line_id": 253595,
+   "full_reconcile_ids": [
+    32729
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "LAZADA-029",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253597,
+   "full_reconcile_ids": [
+    32730
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-004",
+   "lines": 3,
+   "diff": -0.01,
+   "jv_line_id": 253599,
+   "full_reconcile_ids": [
+    32731
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-005",
+   "lines": 3,
+   "diff": 0.03,
+   "jv_line_id": 253601,
+   "full_reconcile_ids": [
+    32732
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-006",
+   "lines": 2,
+   "diff": -0.06,
+   "jv_line_id": 253603,
+   "full_reconcile_ids": [
+    32733
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-007",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253605,
+   "full_reconcile_ids": [
+    32734
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-008",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253607,
+   "full_reconcile_ids": [
+    32735
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-009",
+   "lines": 2,
+   "diff": 0.01,
+   "jv_line_id": 253609,
+   "full_reconcile_ids": [
+    32736
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "PLT",
+   "group": "NOC-JV",
+   "lines": 2,
+   "diff": 0.02,
+   "jv_line_id": 253611,
+   "full_reconcile_ids": [
+    32737
+   ],
+   "status": "ok"
+  }
+ ],
+ "jv": {
+  "id": 77894,
+  "name": "JV/2610109",
+  "date": "2026-10-31",
+  "amount_total": 13.09
+ },
+ "new_moves": [
+  [
+   77894,
+   "JV/2610109",
+   "entry",
+   "2026-10-31",
+   13.09
+  ]
+ ],
+ "open_before": 5426,
+ "open_after": 5231,
+ "residual_before": 95274383.05,
+ "residual_after": 95274371.6,
+ "writeoff_total": 11.45,
+ "summary": {
+  "ok": 93
+ }
+}
