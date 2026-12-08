@@ -66,11 +66,8 @@ class ImportEngine(models.AbstractModel):
                 raise UserError(_("Invalid cost for product code %s: %s") % (code, cost))
 
             product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
-            if not product and 'old_product_code' in self.env['product.product']._fields:
-                product = self.env['product.product'].search([('old_product_code', '=', code)], limit=1)
-                
             if not product:
-                raise UserError(_("Product not found in system with Product Code or Old Product Code: %s") % code)
+                raise UserError(_("Product not found in system with Product Code: %s") % code)
                 
             desc = str(row[desc_idx]).strip() if desc_idx >= 0 and row[desc_idx] else product.display_name
             date_val = row[date_idx] if date_idx >= 0 else None
