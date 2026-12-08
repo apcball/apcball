@@ -3,6 +3,7 @@ import io
 import xlsxwriter
 from odoo import models, api, _
 from odoo.exceptions import UserError
+from odoo.tools import html2plaintext
 from datetime import datetime
 
 class ExportEngine(models.AbstractModel):
@@ -38,11 +39,13 @@ class ExportEngine(models.AbstractModel):
             data.append({
                 "document": picking.name,
                 "type": picking.picking_type_code,
+                "operation_type": picking.picking_type_id.name or '',
                 "date": picking.scheduled_date or picking.date_done,
                 "effective_date": picking.date_done,
                 "partner": picking.partner_id.name or '',
                 "source_location": picking.location_id.complete_name,
                 "dest_location": picking.location_dest_id.complete_name,
+                "note": html2plaintext(picking.note or ''),
                 "lines": lines
             })
         return data
@@ -74,22 +77,25 @@ class ExportEngine(models.AbstractModel):
         # Set column widths for better readability
         worksheet.set_column('A:A', 20)  # Document
         worksheet.set_column('B:B', 15)  # Type
-        worksheet.set_column('C:D', 20)  # Date, Effective Date
-        worksheet.set_column('E:G', 25)  # Partner, Source, Destination
-        worksheet.set_column('H:H', 20)  # Product Code
-        worksheet.set_column('I:I', 40)  # Description
-        worksheet.set_column('J:J', 20)  # Scheduled Date
-        worksheet.set_column('K:K', 12)  # Qty
-        worksheet.set_column('L:L', 10)  # UOM
-        worksheet.set_column('M:M', 15)  # Cost
-        worksheet.set_column('N:N', 20)  # Lot
+        worksheet.set_column('C:C', 25)  # Operation Type
+        worksheet.set_column('D:E', 20)  # Date, Effective Date
+        worksheet.set_column('F:H', 25)  # Partner, Source, Destination
+        worksheet.set_column('I:I', 20)  # Product Code
+        worksheet.set_column('J:J', 40)  # Description
+        worksheet.set_column('K:K', 20)  # Scheduled Date
+        worksheet.set_column('L:L', 12)  # Qty
+        worksheet.set_column('M:M', 10)  # UOM
+        worksheet.set_column('N:N', 15)  # Cost
+        worksheet.set_column('O:O', 20)  # Lot
+        worksheet.set_column('P:P', 50)  # Note
         
         header_format = workbook.add_format({'bold': True, 'bg_color': '#D3D3D3', 'border': 1})
         cell_format = workbook.add_format({'border': 1})
         date_format = workbook.add_format({'num_format': 'yyyy-mm-dd hh:mm:ss', 'border': 1})
+        note_format = workbook.add_format({'border': 1, 'text_wrap': True})
 
-        headers = ['Document', 'Type', 'Date', 'Effective Date', 'Partner', 'Source', 'Destination', 
-                   'Product Code', 'Description', 'Scheduled Date', 'Qty', 'UOM', 'Cost', 'Lot']
+        headers = ['Document', 'Type', 'Operation Type', 'Date', 'Effective Date', 'Partner', 'Source', 'Destination',
+                   'Product Code', 'Description', 'Scheduled Date', 'Qty', 'UOM', 'Cost', 'Lot', 'Note']
                    
         for col, header in enumerate(headers):
             worksheet.write(0, col, header, header_format)
@@ -99,36 +105,38 @@ class ExportEngine(models.AbstractModel):
             for line in picking['lines']:
                 worksheet.write(row, 0, picking['document'], cell_format)
                 worksheet.write(row, 1, picking['type'], cell_format)
+                worksheet.write(row, 2, picking['operation_type'], cell_format)
                 
                 # handle datetime timezone naiive issues if necessary
                 date_val = picking['date']
                 if date_val:
-                    worksheet.write_datetime(row, 2, date_val.replace(tzinfo=None), date_format)
-                else:
-                    worksheet.write(row, 2, '', cell_format)
-                    
-                eff_date_val = picking['effective_date']
-                if eff_date_val:
-                    worksheet.write_datetime(row, 3, eff_date_val.replace(tzinfo=None), date_format)
+                    worksheet.write_datetime(row, 3, date_val.replace(tzinfo=None), date_format)
                 else:
                     worksheet.write(row, 3, '', cell_format)
                     
-                worksheet.write(row, 4, picking['partner'], cell_format)
-                worksheet.write(row, 5, picking['source_location'], cell_format)
-                worksheet.write(row, 6, picking['dest_location'], cell_format)
-                worksheet.write(row, 7, line['default_code'], cell_format)
-                worksheet.write(row, 8, line['description'], cell_format)
+                eff_date_val = picking['effective_date']
+                if eff_date_val:
+                    worksheet.write_datetime(row, 4, eff_date_val.replace(tzinfo=None), date_format)
+                else:
+                    worksheet.write(row, 4, '', cell_format)
+                    
+                worksheet.write(row, 5, picking['partner'], cell_format)
+                worksheet.write(row, 6, picking['source_location'], cell_format)
+                worksheet.write(row, 7, picking['dest_location'], cell_format)
+                worksheet.write(row, 8, line['default_code'], cell_format)
+                worksheet.write(row, 9, line['description'], cell_format)
                 
                 # Handling scheduled date writing
                 if line['scheduled_date']:
-                    worksheet.write_datetime(row, 9, line['scheduled_date'].replace(tzinfo=None), date_format)
+                    worksheet.write_datetime(row, 10, line['scheduled_date'].replace(tzinfo=None), date_format)
                 else:
-                    worksheet.write(row, 9, '', cell_format)
+                    worksheet.write(row, 10, '', cell_format)
                     
-                worksheet.write(row, 10, line['qty'], cell_format)
-                worksheet.write(row, 11, line['uom'], cell_format)
-                worksheet.write(row, 12, line['cost'], cell_format)
-                worksheet.write(row, 13, line['lot'], cell_format)
+                worksheet.write(row, 11, line['qty'], cell_format)
+                worksheet.write(row, 12, line['uom'], cell_format)
+                worksheet.write(row, 13, line['cost'], cell_format)
+                worksheet.write(row, 14, line['lot'], cell_format)
+                worksheet.write_string(row, 15, picking['note'], note_format)
                 row += 1
                 
         workbook.close()
