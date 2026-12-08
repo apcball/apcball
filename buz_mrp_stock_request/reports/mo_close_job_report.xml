@@ -329,6 +329,10 @@
                                     </td>
                                 </tr>
                             </table>
+                            <div style="display: flex; justify-content: space-between; margin-top: 5px; page-break-inside: avoid;">
+                                <span style="font-size: 18px;">อนุมัติใช้วันที่ 4/12/2569</span>
+                                <span style="font-size: 18px;">FM-PNP-14 Rev.01</span>
+                            </div>
                         </div>
 
                     </t>
