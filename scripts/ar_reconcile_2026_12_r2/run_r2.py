@@ -15,11 +15,11 @@ CSV = globals().get('CSV', '/tmp/mapping_r2.csv')
 LOG = globals().get('LOG', '/tmp/ar_r2_%s.json' % datetime.now().strftime('%Y%m%d_%H%M%S'))
 JV_DATE = globals().get('JV_DATE', '2026-10-31')
 FEE_CODE = globals().get('FEE_CODE', '533201')
-RECLASS_TO = 244  # ยุ่ยล้ง main code
+RECLASS_TO = globals().get('RECLASS_TO', 244)  # target partner code (244 = ยุ่ยล้ง)
 # Over-matched partials (credit RD line matched beyond its amount -> residual flips
 # positive and Odoo can't pair it). Remove the partial, add its invoice line back
 # into the group, reconcile all together. {group: (partial_id, rd_aml, invoice_aml, invoice_residual_after)}
-REPAIR = {
+REPAIR = globals().get('REPAIR') if 'REPAIR' in globals() else {
     'G-Z04': (43812, 199145, 184749, 7180.00),    # RD69080524 vs POS260800149 (kanokrat 2026-09-10)
     'G-JV03': (12855, 99139, 25368, 19660.33),    # RD69020102 vs IV-2514887 (2026-04-27)
 }
@@ -105,7 +105,7 @@ jv = env['account.move']
 if jv_lines:
     jv = env['account.move'].create({
         'move_type': 'entry', 'journal_id': journal.id, 'date': JV_DATE, 'company_id': 1,
-        'ref': 'ตัดเศษค่าธรรมเนียม + ย้ายยอดข้ามรหัส เพื่อ reconcile 114200 (รอบ 2)',
+        'ref': globals().get('JV_REF', 'ตัดเศษค่าธรรมเนียม + ย้ายยอดข้ามรหัส เพื่อ reconcile 114200 (รอบ 2)'),
         'line_ids': [fields.Command.create(v) for _, _, v in jv_lines],
     })
     jv.action_post()
