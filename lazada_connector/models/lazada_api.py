@@ -32,6 +32,9 @@ _MASK_KEYS = ("app_secret", "access_token", "sign", "refresh_token", "code",
               "webhook_secret", "authorization", "oauth_state", "temp_auth_code",
               "temp_access_token", "temp_refresh_token")
 _MAX_LIST = 50
+# Lazada business codes that are platform-side hiccups, safe to retry on a
+# read: "506" = "E506: Get product failed" (returned with HTTP 200).
+_TRANSIENT_CODES = ("506",)
 _MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 
 
@@ -131,8 +134,9 @@ class LazadaAPI:
         for user calls, sign) go in the query string. Business params go in
         the query string for GET and in the form body for POST, like
         Lazada's official SDK; every param is signed together.
-        Retries on connection errors / 5xx up to ``retries`` times; never
-        retries a 4xx or a Lazada business error. ``raw`` returns the whole
+        Retries on connection errors / 5xx up to ``retries`` times, and
+        GET calls on transient Lazada codes (``_TRANSIENT_CODES``); never
+        retries a 4xx or any other Lazada business error. ``raw`` returns the whole
         response instead of its ``data`` member.
         """
         query = {
@@ -216,6 +220,12 @@ class LazadaAPI:
                     data.get("request_id", ""),
                     data.get("type", ""),
                 )
+                if (method == "GET" and code in _TRANSIENT_CODES
+                        and attempt + 1 < retries):
+                    last_exc = exc
+                    _logger.warning("Lazada %s %s code %s (try %s): %s",
+                                    method, path, code, attempt + 1, exc)
+                    continue
                 self._write_log(
                     method, path, query, body, data, "error",
                     resp.status_code, started, exc,

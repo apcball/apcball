@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from odoo.tests import TransactionCase
 
 from ..controllers.main import LazadaWebhookController
-from ..models.lazada_api import LazadaAPI
+from ..models.lazada_api import LazadaAPI, LazadaAPIError
 
 
 def _lazada_sign(secret, path, params):
@@ -168,3 +168,48 @@ class TestLazadaSignature(TransactionCase):
         self.assertEqual(sku.findtext("SkuId"), "900")
         self.assertEqual(sku.findtext("SellerSku"), "SKU-<1>")
         self.assertEqual(sku.findtext("Quantity"), "7")
+
+
+class TestLazadaTransientRetry(TransactionCase):
+    def setUp(self):
+        super().setUp()
+        self.api = LazadaAPI(app_key="1000001", app_secret="testkey")
+
+    @staticmethod
+    def _resp(payload):
+        return Mock(status_code=200, json=Mock(return_value=payload), text="")
+
+    def _call(self, responses, method="GET"):
+        target = "odoo.addons.lazada_connector.models.lazada_api"
+        with patch(f"{target}.requests.request", side_effect=responses) as req, \
+                patch(f"{target}.time.sleep"):
+            if method == "GET":
+                result = self.api._request("GET", "/products/get", "tok", {})
+            else:
+                result = self.api._request("POST", "/product/update", "tok", {})
+        return result, req
+
+    def test_get_retries_e506_then_succeeds(self):
+        e506 = {"code": "506", "message": "E506: Get product failed",
+                "request_id": "r1"}
+        ok = {"code": "0", "data": {"products": [{"item_id": 1}]}}
+        result, req = self._call([self._resp(e506), self._resp(ok)])
+        self.assertEqual(req.call_count, 2)
+        self.assertEqual(result, {"products": [{"item_id": 1}]})
+
+    def test_get_raises_e506_after_all_retries(self):
+        e506 = {"code": "506", "message": "E506: Get product failed"}
+        with self.assertRaises(LazadaAPIError) as ctx:
+            self._call([self._resp(e506)] * 3)
+        self.assertEqual(ctx.exception.error, "506")
+
+    def test_post_does_not_retry_e506(self):
+        e506 = {"code": "506", "message": "E506"}
+        with self.assertRaises(LazadaAPIError):
+            self._call([self._resp(e506), AssertionError("retried")],
+                       method="POST")
+
+    def test_other_business_error_not_retried(self):
+        err = {"code": "IllegalAccessToken", "message": "bad token"}
+        with self.assertRaises(LazadaAPIError):
+            self._call([self._resp(err), AssertionError("retried")])
