@@ -1,0 +1,100 @@
+{
+ "mode": "COMMIT",
+ "fee": "521600",
+ "jv_date": "2026-10-31",
+ "groups": [
+  {
+   "group": "G-JV02",
+   "plan": "RECONCILE",
+   "lines": 6,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33339
+   ]
+  },
+  {
+   "group": "G-Z04",
+   "plan": "RECONCILE",
+   "lines": 2,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33340
+   ]
+  },
+  {
+   "group": "LAZADA-B0827",
+   "plan": "RECONCILE",
+   "lines": 13,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33341
+   ]
+  },
+  {
+   "group": "CUC-JV",
+   "plan": "WRITEOFF",
+   "lines": 5,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33342
+   ]
+  },
+  {
+   "group": "LAZADA-JV",
+   "plan": "WRITEOFF",
+   "lines": 12,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33343
+   ]
+  },
+  {
+   "group": "G-JV03",
+   "plan": "RECLASS",
+   "lines": 8,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33344,
+    33345
+   ]
+  }
+ ],
+ "removed_partials": [
+  {
+   "group": "G-Z04",
+   "id": 43812,
+   "debit": 184749,
+   "credit": 199145,
+   "amount": 7180.0
+  },
+  {
+   "group": "G-JV03",
+   "id": 12855,
+   "debit": 25368,
+   "credit": 99139,
+   "amount": 19660.33
+  }
+ ],
+ "jv": {
+  "id": 78064,
+  "name": "JV/2610111",
+  "date": "2026-10-31",
+  "amount": 9.61
+ },
+ "new_moves": [
+  [
+   78064,
+   "JV/2610111",
+   "entry",
+   "2026-10-31",
+   9.61
+  ]
+ ],
+ "open_before": 5188,
+ "open_after": 5142,
+ "residual_before": 95740979.13,
+ "residual_after": 95740986.95,
+ "summary": {
+  "ok": 6
+ }
+}
