@@ -1,0 +1,39 @@
+{
+ "mode": "COMMIT",
+ "fee": "521600",
+ "jv_date": "2026-10-31",
+ "groups": [
+  {
+   "group": "G-P05",
+   "plan": "RECLASS",
+   "lines": 2,
+   "status": "ok",
+   "full_reconcile_ids": [
+    33352,
+    33353
+   ]
+  }
+ ],
+ "jv": {
+  "id": 78074,
+  "name": "JV/2610113",
+  "date": "2026-10-31",
+  "amount": 19449.18
+ },
+ "new_moves": [
+  [
+   78074,
+   "JV/2610113",
+   "entry",
+   "2026-10-31",
+   19449.18
+  ]
+ ],
+ "open_before": 5141,
+ "open_after": 5139,
+ "residual_before": 95742106.95,
+ "residual_after": 95742106.95,
+ "summary": {
+  "ok": 1
+ }
+}
