@@ -1,0 +1,674 @@
+{
+ "mode": "COMMIT",
+ "rows": [
+  {
+   "no": "1",
+   "side": "customer",
+   "target": "155624",
+   "expect": "full",
+   "jv_line": 255152,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "2",
+   "side": "shopee",
+   "target": "155623",
+   "expect": "full",
+   "jv_line": 255153,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "3",
+   "side": "customer",
+   "target": "155718",
+   "expect": "full",
+   "jv_line": 255154,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "4",
+   "side": "shopee",
+   "target": "155717",
+   "expect": "full",
+   "jv_line": 255155,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "5",
+   "side": "customer",
+   "target": "157241",
+   "expect": "full",
+   "jv_line": 255156,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "6",
+   "side": "shopee",
+   "target": "157240",
+   "expect": "full",
+   "jv_line": 255157,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "7",
+   "side": "customer",
+   "target": "157287",
+   "expect": "full",
+   "jv_line": 255158,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "8",
+   "side": "shopee",
+   "target": "157286",
+   "expect": "full",
+   "jv_line": 255159,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "9",
+   "side": "customer",
+   "target": "165807",
+   "expect": "full",
+   "jv_line": 255160,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "10",
+   "side": "shopee",
+   "target": "165806",
+   "expect": "full",
+   "jv_line": 255161,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "11",
+   "side": "customer",
+   "target": "165973",
+   "expect": "full",
+   "jv_line": 255162,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "12",
+   "side": "shopee",
+   "target": "165972",
+   "expect": "full",
+   "jv_line": 255163,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "13",
+   "side": "customer",
+   "target": "166021",
+   "expect": "full",
+   "jv_line": 255164,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "14",
+   "side": "shopee",
+   "target": "166020",
+   "expect": "full",
+   "jv_line": 255165,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "15",
+   "side": "customer",
+   "target": "173637",
+   "expect": "full",
+   "jv_line": 255166,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "16",
+   "side": "shopee",
+   "target": "173636",
+   "expect": "full",
+   "jv_line": 255167,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "17",
+   "side": "customer",
+   "target": "173739",
+   "expect": "full",
+   "jv_line": 255168,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "18",
+   "side": "shopee",
+   "target": "173738",
+   "expect": "full",
+   "jv_line": 255169,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "19",
+   "side": "customer",
+   "target": "174095",
+   "expect": "full",
+   "jv_line": 255170,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "20",
+   "side": "shopee",
+   "target": "174094",
+   "expect": "full",
+   "jv_line": 255171,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "21",
+   "side": "customer",
+   "target": "174456",
+   "expect": "full",
+   "jv_line": 255172,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "22",
+   "side": "shopee",
+   "target": "174455",
+   "expect": "full",
+   "jv_line": 255173,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "23",
+   "side": "customer",
+   "target": "175684",
+   "expect": "full",
+   "jv_line": 255174,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "24",
+   "side": "shopee",
+   "target": "175683",
+   "expect": "full",
+   "jv_line": 255175,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "25",
+   "side": "customer",
+   "target": "175799",
+   "expect": "full",
+   "jv_line": 255176,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "26",
+   "side": "shopee",
+   "target": "175798",
+   "expect": "full",
+   "jv_line": 255177,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "27",
+   "side": "customer",
+   "target": "176287",
+   "expect": "full",
+   "jv_line": 255178,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "28",
+   "side": "shopee",
+   "target": "176286",
+   "expect": "full",
+   "jv_line": 255179,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "29",
+   "side": "customer",
+   "target": "176295",
+   "expect": "full",
+   "jv_line": 255180,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "30",
+   "side": "shopee",
+   "target": "176294",
+   "expect": "full",
+   "jv_line": 255181,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "31",
+   "side": "customer",
+   "target": "190796",
+   "expect": "full",
+   "jv_line": 255182,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "32",
+   "side": "shopee",
+   "target": "155255",
+   "expect": "full",
+   "jv_line": 255183,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "33",
+   "side": "customer",
+   "target": "167330",
+   "expect": "full",
+   "jv_line": 255184,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "34",
+   "side": "shopee",
+   "target": "167329",
+   "expect": "partial",
+   "jv_line": 255185,
+   "target_residual_after": 20.0,
+   "status": "ok"
+  },
+  {
+   "no": "35",
+   "side": "customer",
+   "target": "167474",
+   "expect": "full",
+   "jv_line": 255186,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "36",
+   "side": "shopee",
+   "target": "167473",
+   "expect": "full",
+   "jv_line": 255187,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "37",
+   "side": "customer",
+   "target": "167626",
+   "expect": "full",
+   "jv_line": 255188,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "38",
+   "side": "shopee",
+   "target": "167625",
+   "expect": "full",
+   "jv_line": 255189,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "39",
+   "side": "customer",
+   "target": "167628",
+   "expect": "full",
+   "jv_line": 255190,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "40",
+   "side": "shopee",
+   "target": "167627",
+   "expect": "full",
+   "jv_line": 255191,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "41",
+   "side": "customer",
+   "target": "167630",
+   "expect": "full",
+   "jv_line": 255192,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "42",
+   "side": "shopee",
+   "target": "167629",
+   "expect": "full",
+   "jv_line": 255193,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "43",
+   "side": "customer",
+   "target": "167632",
+   "expect": "full",
+   "jv_line": 255194,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "44",
+   "side": "shopee",
+   "target": "167631",
+   "expect": "full",
+   "jv_line": 255195,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "45",
+   "side": "customer",
+   "target": "167634",
+   "expect": "full",
+   "jv_line": 255196,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "46",
+   "side": "shopee",
+   "target": "167633",
+   "expect": "full",
+   "jv_line": 255197,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "47",
+   "side": "customer",
+   "target": "175982",
+   "expect": "full",
+   "jv_line": 255198,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "48",
+   "side": "shopee",
+   "target": "175981",
+   "expect": "full",
+   "jv_line": 255199,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "49",
+   "side": "customer",
+   "target": "175984",
+   "expect": "full",
+   "jv_line": 255200,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "50",
+   "side": "shopee",
+   "target": "175983",
+   "expect": "full",
+   "jv_line": 255201,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "51",
+   "side": "customer",
+   "target": "175997",
+   "expect": "full",
+   "jv_line": 255202,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "52",
+   "side": "shopee",
+   "target": "175996",
+   "expect": "full",
+   "jv_line": 255203,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "53",
+   "side": "customer",
+   "target": "175999",
+   "expect": "full",
+   "jv_line": 255204,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "54",
+   "side": "shopee",
+   "target": "175998",
+   "expect": "full",
+   "jv_line": 255205,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "55",
+   "side": "customer",
+   "target": "234449",
+   "expect": "full",
+   "jv_line": 255206,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "56",
+   "side": "shopee",
+   "target": "234448",
+   "expect": "full",
+   "jv_line": 255207,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "57",
+   "side": "customer",
+   "target": "234503",
+   "expect": "full",
+   "jv_line": 255208,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "58",
+   "side": "shopee",
+   "target": "234502",
+   "expect": "full",
+   "jv_line": 255209,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "59",
+   "side": "customer",
+   "target": "194944",
+   "expect": "full",
+   "jv_line": 255210,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "60",
+   "side": "shopee",
+   "target": "194943",
+   "expect": "full",
+   "jv_line": 255211,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "61",
+   "side": "customer",
+   "target": "224125",
+   "expect": "full",
+   "jv_line": 255212,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "62",
+   "side": "shopee",
+   "target": "196251",
+   "expect": "full",
+   "jv_line": 255213,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "63",
+   "side": "customer",
+   "target": "224265",
+   "expect": "full",
+   "jv_line": 255214,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "64",
+   "side": "shopee",
+   "target": "196389",
+   "expect": "partial",
+   "jv_line": 255215,
+   "target_residual_after": 2280.0,
+   "status": "ok"
+  },
+  {
+   "no": "65",
+   "side": "customer",
+   "target": "224409",
+   "expect": "full",
+   "jv_line": 255216,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "66",
+   "side": "shopee",
+   "target": "196533",
+   "expect": "full",
+   "jv_line": 255217,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "67",
+   "side": "customer",
+   "target": "234128",
+   "expect": "full",
+   "jv_line": 255218,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "68",
+   "side": "shopee",
+   "target": "234127",
+   "expect": "full",
+   "jv_line": 255219,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "69",
+   "side": "customer",
+   "target": "234154",
+   "expect": "full",
+   "jv_line": 255220,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "70",
+   "side": "shopee",
+   "target": "234153",
+   "expect": "full",
+   "jv_line": 255221,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "71",
+   "side": "customer",
+   "target": "234214",
+   "expect": "full",
+   "jv_line": 255222,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  },
+  {
+   "no": "72",
+   "side": "shopee",
+   "target": "234213",
+   "expect": "full",
+   "jv_line": 255223,
+   "target_residual_after": 0.0,
+   "status": "ok"
+  }
+ ],
+ "jv": {
+  "id": 78153,
+  "name": "JV/2610116",
+  "date": "2026-10-31",
+  "lines": 72,
+  "amount_total": 139016.03
+ },
+ "new_moves": [
+  [
+   78153,
+   "JV/2610116",
+   "2026-10-31"
+  ]
+ ],
+ "open_before": 5160,
+ "open_after": 5090,
+ "residual_before": 96084107.99,
+ "residual_after": 96084107.99,
+ "summary": {
+  "ok": 72
+ }
+}

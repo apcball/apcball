@@ -1,0 +1,1008 @@
+{
+ "mode": "DRY",
+ "pairs": [
+  {
+   "a": "BNK2/26060018",
+   "b": "BNK2/26060216",
+   "amt": 125508.3,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34170
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060019",
+   "b": "BNK2/26060219",
+   "amt": 21097.19,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34173
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060021",
+   "b": "BNK2/26060220",
+   "amt": 3848.47,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34174
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060022",
+   "b": "BNK2/26060224",
+   "amt": 18842.25,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34178
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060023",
+   "b": "BNK2/26060225",
+   "amt": 763.88,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34179
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060024",
+   "b": "BNK2/26060230",
+   "amt": 1350.0,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34184
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060025",
+   "b": "BNK2/26060232",
+   "amt": 2480.77,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34186
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060027",
+   "b": "BNK2/26060229",
+   "amt": 247.35,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34183
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060028",
+   "b": "BNK2/26060227",
+   "amt": 283.72,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34181
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060029",
+   "b": "BNK2/26060228",
+   "amt": 982.12,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34182
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060030",
+   "b": "BNK2/26060226",
+   "amt": 35938.63,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34180
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060031",
+   "b": "BNK2/26060223",
+   "amt": 1273.13,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34177
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060033",
+   "b": "BNK2/26060221",
+   "amt": 72138.83,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34175
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060034",
+   "b": "BNK2/26060233",
+   "amt": 31129.84,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34187
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060035",
+   "b": "BNK2/26060234",
+   "amt": 45359.73,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34188
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060036",
+   "b": "BNK2/26060237",
+   "amt": 14259.03,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34191
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060037",
+   "b": "BNK2/26060240",
+   "amt": 4510.5,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34194
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060038",
+   "b": "BNK2/26060239",
+   "amt": 36302.25,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34193
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060039",
+   "b": "BNK2/26060235",
+   "amt": 16143.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34189
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060040",
+   "b": "BNK2/26060236",
+   "amt": 10876.12,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34190
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060041",
+   "b": "BNK2/26060241",
+   "amt": 6176.48,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34195
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060042",
+   "b": "BNK2/26060238",
+   "amt": 2029.73,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34192
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060043",
+   "b": "BNK2/26060244",
+   "amt": 206202.5,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34198
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060044",
+   "b": "BNK2/26060242",
+   "amt": 6169.19,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34196
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060045",
+   "b": "BNK2/26060246",
+   "amt": 1018.5,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34200
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060046",
+   "b": "BNK2/26060248",
+   "amt": 15204.75,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34202
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060047",
+   "b": "BNK2/26060247",
+   "amt": 4575.97,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34201
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060048",
+   "b": "BNK2/26060245",
+   "amt": 2175.22,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34199
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060049",
+   "b": "BNK2/26060253",
+   "amt": 5012.48,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34207
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060050",
+   "b": "BNK2/26060256",
+   "amt": 3339.22,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34210
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060051",
+   "b": "BNK2/26060257",
+   "amt": 1280.39,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34211
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060052",
+   "b": "BNK2/26060254",
+   "amt": 5012.48,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34208
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060054",
+   "b": "BNK2/26060252",
+   "amt": 5085.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34206
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060056",
+   "b": "BNK2/26060249",
+   "amt": 2029.73,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34203
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060057",
+   "b": "BNK2/26060251",
+   "amt": 5085.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34205
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060058",
+   "b": "BNK2/26060261",
+   "amt": 4437.74,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34215
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060059",
+   "b": "BNK2/26060263",
+   "amt": 43202.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34217
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060060",
+   "b": "BNK2/26060259",
+   "amt": 5085.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34213
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060061",
+   "b": "BNK2/26060262",
+   "amt": 9384.75,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34216
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060062",
+   "b": "BNK2/26060265",
+   "amt": 8915.5,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34219
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060063",
+   "b": "BNK2/26060264",
+   "amt": 24167.56,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34218
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060064",
+   "b": "BNK2/26060258",
+   "amt": 720.23,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34212
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060065",
+   "b": "BNK2/26060260",
+   "amt": 21606.73,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34214
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060067",
+   "b": "BNK2/26060267",
+   "amt": 9362.93,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34221
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060071",
+   "b": "BNK2/26060268",
+   "amt": 1964.24,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34222
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060072",
+   "b": "BNK2/26060266",
+   "amt": 3768.45,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34220
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK2/26060081",
+   "b": "BNK2/26060243",
+   "amt": 75165.38,
+   "receipt": [
+    "RD69060326"
+   ],
+   "removed_partials": [
+    34197
+   ],
+   "a_full_reconcile": false,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK8/26060330",
+   "b": "BNK8/26062009",
+   "amt": 662.01,
+   "receipt": [
+    "RD69060324"
+   ],
+   "removed_partials": [
+    41189
+   ],
+   "a_full_reconcile": 33359,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080050",
+   "b": "BNK5/26080091",
+   "amt": 7708.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47826
+   ],
+   "a_full_reconcile": 33360,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080051",
+   "b": "BNK5/26080092",
+   "amt": 20233.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47827
+   ],
+   "a_full_reconcile": 33361,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080052",
+   "b": "BNK5/26080093",
+   "amt": 10445.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47828
+   ],
+   "a_full_reconcile": 33362,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080053",
+   "b": "BNK5/26080094",
+   "amt": 20900.01,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47829
+   ],
+   "a_full_reconcile": 33363,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080055",
+   "b": "BNK5/26080096",
+   "amt": 42433.97,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47831
+   ],
+   "a_full_reconcile": 33364,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080056",
+   "b": "BNK5/26080097",
+   "amt": 17830.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47832
+   ],
+   "a_full_reconcile": 33365,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080057",
+   "b": "BNK5/26080098",
+   "amt": 24928.51,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47833
+   ],
+   "a_full_reconcile": 33366,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080058",
+   "b": "BNK5/26080101",
+   "amt": 20983.02,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47838
+   ],
+   "a_full_reconcile": 33367,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080059",
+   "b": "BNK5/26080102",
+   "amt": 47429.89,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47839
+   ],
+   "a_full_reconcile": 33368,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080060",
+   "b": "BNK5/26080103",
+   "amt": 29593.02,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47840
+   ],
+   "a_full_reconcile": 33369,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080061",
+   "b": "BNK5/26080104",
+   "amt": 300.01,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47841
+   ],
+   "a_full_reconcile": 33370,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080062",
+   "b": "BNK5/26080105",
+   "amt": 30141.37,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47842
+   ],
+   "a_full_reconcile": 33371,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080063",
+   "b": "BNK5/26080106",
+   "amt": 10221.04,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47843
+   ],
+   "a_full_reconcile": 33372,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080064",
+   "b": "BNK5/26080107",
+   "amt": 42310.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47844
+   ],
+   "a_full_reconcile": 33373,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080065",
+   "b": "BNK5/26080108",
+   "amt": 11650.09,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47845
+   ],
+   "a_full_reconcile": 33374,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080066",
+   "b": "BNK5/26080109",
+   "amt": 4040.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47846
+   ],
+   "a_full_reconcile": 33375,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080067",
+   "b": "BNK5/26080110",
+   "amt": 1290.0,
+   "receipt": [
+    "RD69080506"
+   ],
+   "removed_partials": [
+    47847
+   ],
+   "a_full_reconcile": 33376,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080070",
+   "b": "BNK5/26080087",
+   "amt": 5090.0,
+   "receipt": [
+    "RD69080519"
+   ],
+   "removed_partials": [
+    45606
+   ],
+   "a_full_reconcile": 33377,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080071",
+   "b": "BNK5/26080088",
+   "amt": 3407.01,
+   "receipt": [
+    "RD69080519"
+   ],
+   "removed_partials": [
+    45607
+   ],
+   "a_full_reconcile": 33378,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080072",
+   "b": "BNK5/26080089",
+   "amt": 6680.0,
+   "receipt": [
+    "RD69080519"
+   ],
+   "removed_partials": [
+    45608
+   ],
+   "a_full_reconcile": 33379,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK5/26080082",
+   "b": "BNK5/26080084",
+   "amt": 14810.07,
+   "receipt": [
+    "RD69080551"
+   ],
+   "removed_partials": [
+    45271
+   ],
+   "a_full_reconcile": 33380,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK8/26080752",
+   "b": "BNK8/26081116",
+   "amt": 1377.01,
+   "receipt": [
+    "RD69080451"
+   ],
+   "removed_partials": [
+    49216
+   ],
+   "a_full_reconcile": 33381,
+   "receipt_reconciled": true,
+   "status": "ok"
+  },
+  {
+   "a": "BNK8/26080893",
+   "b": "BNK8/26081258",
+   "amt": 8077.01,
+   "receipt": [
+    "RD69080451"
+   ],
+   "removed_partials": [
+    49360
+   ],
+   "a_full_reconcile": 33382,
+   "receipt_reconciled": true,
+   "status": "ok"
+  }
+ ],
+ "new_moves": [],
+ "open_before": 5141,
+ "open_after": 4999,
+ "residual_before": 95743046.95,
+ "residual_after": 95743046.95,
+ "summary": {
+  "ok": 71
+ },
+ "receipt_not_fully_reconciled": []
+}
