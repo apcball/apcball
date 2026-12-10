@@ -13,6 +13,9 @@ class ExportEngine(models.AbstractModel):
     @api.model
     def get_picking_data(self, picking_ids):
         pickings = self.env['stock.picking'].browse(picking_ids)
+        state_selection = dict(
+            self.env['stock.picking']._fields['state']._description_selection(self.env)
+        )
         data = []
         for picking in pickings:
             lines = []
@@ -45,7 +48,9 @@ class ExportEngine(models.AbstractModel):
                 "partner": picking.partner_id.name or '',
                 "source_location": picking.location_id.complete_name,
                 "dest_location": picking.location_dest_id.complete_name,
+                "created_by": picking.create_uid.name or '',
                 "note": html2plaintext(picking.note or ''),
+                "status": state_selection.get(picking.state, picking.state or ''),
                 "lines": lines
             })
         return data
@@ -87,7 +92,9 @@ class ExportEngine(models.AbstractModel):
         worksheet.set_column('M:M', 10)  # UOM
         worksheet.set_column('N:N', 15)  # Cost
         worksheet.set_column('O:O', 20)  # Lot
-        worksheet.set_column('P:P', 50)  # Note
+        worksheet.set_column('P:P', 25)  # Created By
+        worksheet.set_column('Q:Q', 50)  # Note
+        worksheet.set_column('R:R', 18)  # Status
         
         header_format = workbook.add_format({'bold': True, 'bg_color': '#D3D3D3', 'border': 1})
         cell_format = workbook.add_format({'border': 1})
@@ -95,7 +102,7 @@ class ExportEngine(models.AbstractModel):
         note_format = workbook.add_format({'border': 1, 'text_wrap': True})
 
         headers = ['Document', 'Type', 'Operation Type', 'Date', 'Effective Date', 'Partner', 'Source', 'Destination',
-                   'Product Code', 'Description', 'Scheduled Date', 'Qty', 'UOM', 'Cost', 'Lot', 'Note']
+                   'Product Code', 'Description', 'Scheduled Date', 'Qty', 'UOM', 'Cost', 'Lot', 'Created By', 'Note', 'Status']
                    
         for col, header in enumerate(headers):
             worksheet.write(0, col, header, header_format)
@@ -136,7 +143,9 @@ class ExportEngine(models.AbstractModel):
                 worksheet.write(row, 12, line['uom'], cell_format)
                 worksheet.write(row, 13, line['cost'], cell_format)
                 worksheet.write(row, 14, line['lot'], cell_format)
-                worksheet.write_string(row, 15, picking['note'], note_format)
+                worksheet.write_string(row, 15, picking['created_by'], cell_format)
+                worksheet.write_string(row, 16, picking['note'], note_format)
+                worksheet.write_string(row, 17, picking['status'], cell_format)
                 row += 1
                 
         workbook.close()
