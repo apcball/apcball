@@ -70,8 +70,26 @@ def _check_manufacturing(layers, result):
         elif (layer.kind == "return_in" and layer.mo_key
               and layer.origin_move_id in consumption):
             orders[layer.mo_key][0].append(layer)
+    taken_back = defaultdict(Decimal)
+    for layer in layers:
+        if layer.kind == "unproduce":
+            taken_back[layer.move_id] -= layer.qty
     for key, (consumed, produced) in sorted(orders.items()):
         if not produced or any(l.id not in result.values for l in consumed + produced):
+            continue
+        if key.startswith("ub:") and consumed:
+            made = defaultdict(Decimal)
+            for layer in produced:
+                made[layer.move_id] += layer.qty
+            kept = [max(ZERO, made[l.move_id] - taken_back[l.move_id]) / made[l.move_id]
+                    for l in produced]
+            if sum((l.value * share for l, share in zip(produced, kept)), ZERO) <= 0:
+                continue  # nothing to share by: reported as unbuild_unbalanced
+            unbuilt = -sum((result.values[l.id] for l in consumed), ZERO)
+            stays = sum((result.values[l.id] * share
+                         for l, share in zip(produced, kept)), ZERO)
+            if abs(stays - unbuilt) > CENT * len(produced):
+                yield "G3U %s: components keep %s, unbuilt %s" % (key, stays, unbuilt)
             continue
         out = sum((l.value - result.values[l.id] for l in consumed), ZERO)
         into = sum((result.values[l.id] - l.value for l in produced), ZERO)

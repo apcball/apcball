@@ -59,6 +59,8 @@ class _Replay:
         self.deliveries = defaultdict(list)  # move_id -> issuing layers
         self.components = defaultdict(list)  # mo_key -> consume layers, corrections
         self.outputs = defaultdict(list)  # mo_key -> produce layers, by id
+        self.taken_back = defaultdict(Decimal)  # move_id -> unbuild receipt qty undone
+        self.unbuilt = {}  # mo_key -> {produce layer id: value}
         for layer in self.layers:
             if layer.qty > 0:
                 self.receipts[layer.move_id].append(layer)
@@ -68,6 +70,8 @@ class _Replay:
                 self.components[layer.mo_key].append(layer)
             elif layer.kind == "produce":
                 self.outputs[layer.mo_key].append(layer)
+            elif layer.kind == "unproduce":
+                self.taken_back[layer.move_id] -= layer.qty
         consumption = {l.move_id for rows in self.components.values() for l in rows}
         for layer in self.layers:
             # quantity given back on a component move lowers the order's cost
@@ -231,7 +235,10 @@ class _Replay:
         if any(c.id not in self.result.values for c in components):
             self.block(layer, "unresolved_component", layer.mo_key)
             return
-        value = layer.value + self.share_of_delta(layer, components)
+        if layer.mo_key.startswith("ub:") and components:
+            value = self.unbuild_values(layer, components)[layer.id]
+        else:
+            value = layer.value + self.share_of_delta(layer, components)
         if value < 0:
             self.block(layer, "negative_cost", "%s value %s" % (layer.mo_key, value))
             return
@@ -246,6 +253,45 @@ class _Replay:
         if not sum(weights):
             weights = [o.qty for o in outputs]
         return _split(delta, weights)[outputs.index(layer)]
+
+    def kept_share(self, outputs):
+        """Per output, the part of its move's quantity that was not taken back."""
+        made = defaultdict(Decimal)
+        for output in outputs:
+            made[output.move_id] += output.qty
+        return [max(ZERO, made[o.move_id] - self.taken_back.get(o.move_id, ZERO))
+                / made[o.move_id] for o in outputs]
+
+    def unbuild_values(self, layer, components):
+        """Values of the components an unbuild gives, by produce layer id.
+
+        What stays in stock carries exactly the new value of what was unbuilt,
+        shared by the stored values (a component stored at zero stays at zero).
+        A receipt taken back on its own move leaves at the value it came in at,
+        so it carries nothing. With no stored value to share by, the stored
+        values are kept and the difference is reported.
+        """
+        if layer.mo_key not in self.unbuilt:
+            outputs = self.outputs[layer.mo_key]
+            parent = -sum((self.result.values[c.id] for c in components), ZERO)
+            kept = self.kept_share(outputs)
+            weights = [o.value * share for o, share in zip(outputs, kept)]
+            total = sum(weights, ZERO)
+            if total <= 0:
+                values = [o.value for o in outputs]
+                if abs(parent) > CENT:
+                    self.report(layer, "unbuild_unbalanced",
+                                "%s unbuilt %s, nothing to share it by"
+                                % (layer.mo_key, parent))
+            else:
+                values = [money(o.value * parent / total) for o in outputs]
+                whole = [i for i, share in enumerate(kept) if share == 1]
+                if whole:
+                    biggest = max(whole, key=lambda i: (weights[i], -outputs[i].id))
+                    values[biggest] += parent - sum(
+                        (money(v * share) for v, share in zip(values, kept)), ZERO)
+            self.unbuilt[layer.mo_key] = {o.id: v for o, v in zip(outputs, values)}
+        return self.unbuilt[layer.mo_key]
 
     def report(self, layer, code, detail=""):
         self.result.issues.append(Issue(
@@ -442,7 +488,7 @@ class _Replay:
         day = bangkok_day(layer.acc)
         if layer.kind == "return_in":
             sources = self.deliveries.get(layer.origin_move_id, [])
-        elif layer.kind == "return_out":
+        elif layer.kind in ("return_out", "unproduce"):
             sources = [o for o in self.receipts.get(layer.origin_move_id, [])
                        if o.product_id == layer.product_id and o.wh_id == layer.wh_id]
         elif layer.kind == "produce":
@@ -464,7 +510,7 @@ class _Replay:
         elif first.kind == "transfer":
             self.apply_with_latest(event)
             self.run_transfer(event)
-        elif first.kind == "return_out":
+        elif first.kind in ("return_out", "unproduce"):
             self.run_return_out(first)
         elif first.qty < 0:
             self.run_out(first)

@@ -28,6 +28,8 @@ def classify(row, move_signs):
         if row["raw_material_production_id"] or (
                 unbuild and row["dst_usage"] == "production"):
             return "consume"
+        if unbuild and row["src_usage"] == "production":
+            return "unproduce"  # a component receipt of the unbuild taken back
         if row["origin_returned_move_id"]:
             return "return_out"  # stock sent back: leaves at the cost it came in at
         return "out"
@@ -66,7 +68,7 @@ def load_layers(csv_path):
     for row in rows:
         kind = classify(row, signs.get(row["move_id"], set()))
         origin = _int(row["origin_returned_move_id"])
-        if kind == "return_in" and origin is None:
+        if kind == "unproduce" or (kind == "return_in" and origin is None):
             origin = _int(row["move_id"])
         order = row["production_id"] or row["raw_material_production_id"]
         mo_key = ("mo:%s" % order if order
