@@ -1,0 +1,395 @@
+{
+ "mode": "DRY",
+ "groups": [
+  {
+   "sheet": "r3",
+   "group": "OK-G001",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33551
+   ],
+   "partial_ids": [
+    63748,
+    63750,
+    63751,
+    66718
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G002",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33552
+   ],
+   "partial_ids": [
+    33268,
+    66719
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G003",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33553
+   ],
+   "partial_ids": [
+    66720
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G004",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33554
+   ],
+   "partial_ids": [
+    66721
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G005",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33555
+   ],
+   "partial_ids": [
+    66722
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G006",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33556
+   ],
+   "partial_ids": [
+    66723
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G007",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33557
+   ],
+   "partial_ids": [
+    66724
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G008",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33558
+   ],
+   "partial_ids": [
+    66725
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G009",
+   "lines": 3,
+   "full_reconcile_ids": [
+    33559
+   ],
+   "partial_ids": [
+    66726,
+    66727
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G010",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33560
+   ],
+   "partial_ids": [
+    66728
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G011",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33561
+   ],
+   "partial_ids": [
+    66729
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G012",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33562
+   ],
+   "partial_ids": [
+    66730
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G013",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33563
+   ],
+   "partial_ids": [
+    66731
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G014",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33564
+   ],
+   "partial_ids": [
+    66732
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G015",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33565
+   ],
+   "partial_ids": [
+    66733
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G016",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33566
+   ],
+   "partial_ids": [
+    66734
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G017",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33567
+   ],
+   "partial_ids": [
+    66735
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G023",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33568
+   ],
+   "partial_ids": [
+    66736
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G030",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33569
+   ],
+   "partial_ids": [
+    66737
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G032",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33570
+   ],
+   "partial_ids": [
+    66738
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G033",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33571
+   ],
+   "partial_ids": [
+    66739
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G035",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33572
+   ],
+   "partial_ids": [
+    66740
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-G038",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33573
+   ],
+   "partial_ids": [
+    66741
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-CUC",
+   "lines": 2,
+   "full_reconcile_ids": [
+    33574
+   ],
+   "partial_ids": [
+    66742,
+    33269
+   ],
+   "status": "ok"
+  },
+  {
+   "sheet": "r3",
+   "group": "OK-SHP-0811",
+   "lines": 78,
+   "full_reconcile_ids": [
+    33575
+   ],
+   "partial_ids": [
+    66819,
+    66743,
+    66744,
+    66745,
+    66746,
+    66747,
+    66748,
+    66749,
+    66750,
+    66751,
+    66752,
+    66753,
+    66754,
+    66755,
+    66756,
+    66757,
+    66758,
+    66759,
+    66760,
+    66761,
+    66762,
+    66763,
+    66764,
+    66765,
+    66766,
+    66767,
+    66768,
+    66769,
+    66770,
+    66771,
+    66772,
+    66773,
+    66774,
+    66775,
+    66776,
+    66777,
+    66778,
+    66779,
+    66780,
+    66781,
+    66782,
+    66783,
+    66784,
+    66785,
+    66786,
+    66787,
+    66788,
+    66789,
+    66790,
+    66791,
+    66792,
+    66793,
+    66794,
+    66795,
+    66796,
+    66797,
+    66798,
+    66799,
+    66800,
+    66801,
+    66802,
+    66803,
+    66804,
+    66805,
+    66806,
+    66807,
+    66808,
+    66809,
+    66810,
+    66811,
+    66812,
+    66813,
+    66814,
+    66815,
+    66816,
+    66817,
+    66818
+   ],
+   "status": "ok"
+  }
+ ],
+ "new_moves": [],
+ "open_before": 5133,
+ "open_after": 5006,
+ "residual_before": 96320098.78,
+ "residual_after": 96320098.78,
+ "summary": {
+  "ok": 25
+ }
+}
