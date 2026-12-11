@@ -1,4 +1,7 @@
 \set ON_ERROR_STOP 1
+-- STATUS 2026-12-11: NOT in effect anywhere. Never run on prod (cluster guard = UAT). Any UAT run before
+-- 2026-12-09 was wiped by the UAT refresh from prod that day. Checked 2026-12-11: UAT == prod, 252 April
+-- unbuild docs, 228 unbalanced, 227 fixable by this script, gap -43,318.85. Waits accounting's decision.
 -- Unbuild April 2026: component (child) layers scaled pro rata so that
 -- sum(child value) = sum(value of everything unbuilt). UAT only.
 -- Children valued 0 stay at 0 (accounting decision 2026-12-04); the other children take the whole parent value.
