@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Own list for the Valuation at Accounting Date report: the core list plus
+         every extension of it, with the internal reference before the product. -->
+    <record id="view_svl_tree_accdate" model="ir.ui.view">
+        <field name="name">stock.valuation.layer.tree.accdate</field>
+        <field name="model">stock.valuation.layer</field>
+        <field name="inherit_id" ref="stock_account.stock_valuation_layer_tree"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <field name="product_id" position="before">
+                <field name="product_default_code"/>
+            </field>
+        </field>
+    </record>
+</odoo>

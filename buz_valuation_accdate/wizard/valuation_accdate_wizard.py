@@ -26,9 +26,19 @@ class ValuationAccDateWizard(models.TransientModel):
     def action_open(self):
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('stock_account.stock_valuation_layer_action')
+        list_view = self.env.ref('buz_valuation_accdate.view_svl_tree_accdate')
+        views = [(list_view.id, mode) if mode in ('tree', 'list') else (view_id, mode)
+                 for view_id, mode in action.get('views') or [(False, 'tree')]]
         action.update({
             'name': _('Stock Valuation by Accounting Date (%s - %s)', self.date_from, self.date_to),
             'domain': [('accounting_date', '>=', self._start_utc()), ('accounting_date', '<', self._end_utc())],
-            'context': {'group_by': ['warehouse_id'], 'search_default_group_by_warehouse': 0},
+            'views': views,
+            'view_id': list_view.id,
+            'context': {
+                'group_by': ['warehouse_id'],
+                'search_default_group_by_warehouse': 0,
+                # product column shows the name only; the code has its own column
+                'display_default_code': False,
+            },
         })
         return action
