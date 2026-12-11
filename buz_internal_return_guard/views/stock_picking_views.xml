@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_picking_form_internal_return_guard" model="ir.ui.view">
+        <field name="name">stock.picking.form.internal.return.guard</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_code']" position="after">
+                <field name="internal_return_available" invisible="1"/>
+            </xpath>
+            <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+                <attribute name="invisible">state != 'done' or (picking_type_code == 'internal' and not internal_return_available)</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
