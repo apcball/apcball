@@ -366,7 +366,8 @@ class StockMove(models.Model):
         Returns ([value per split], remainder_value).
         """
         has_remainder = not float_is_zero(remainder_qty, precision_rounding=rounding)
-        if out_value and all(value is not None for _o, _q, value in origin_splits):
+        # out_value 0.0 is a real cost (zero-cost origins), only None means unknown.
+        if out_value is not None and all(value is not None for _o, _q, value in origin_splits):
             values = [value for _o, _q, value in origin_splits]
             split_total = sum(values)
             if has_remainder:
@@ -380,6 +381,38 @@ class StockMove(models.Model):
             return values, 0.0
         values = [fallback_total * qty / valued_qty for _o, qty, _v in origin_splits]
         return values, fallback_total * remainder_qty / valued_qty if has_remainder else 0.0
+
+    @api.model
+    def _neutralize_standard_position_layer(self, positive_layers, dest_wh, valued_qty, rounding,
+                                            out_value):
+        """Book the untouched in layer of a transfer at the out leg's value (in == out).
+
+        stock_by_locations books that layer at abs(source location cost history), which is
+        garbage once the history goes negative. The split path fixes the value when FIFO
+        origins were consumed; when the source was short (nothing consumed) it does not run,
+        so the layer is re-valued here. Returns True when the layer was changed.
+        """
+        dest_layers = positive_layers.filtered(
+            lambda l: l.warehouse_id.id == dest_wh.id and not l.origin_valuation_layer_id
+        )
+        if len(dest_layers) != 1:
+            return False
+        base = dest_layers
+        if (
+            float_compare(base.quantity, valued_qty, precision_rounding=rounding) != 0
+            or float_compare(base.remaining_qty, base.quantity, precision_rounding=rounding) != 0
+            or base.currency_id.compare_amounts(base.value, out_value) == 0
+        ):
+            return False
+        vals = {
+            'value': out_value,
+            'unit_cost': out_value / base.quantity,
+            'remaining_value': out_value,
+        }
+        if float_compare(base.origin_remaining_qty, base.quantity, precision_rounding=rounding) == 0:
+            vals['origin_remaining_value'] = out_value
+        base.sudo().write(vals)
+        return True
 
     @api.model
     def _split_standard_position_layer(self, positive_layers, dest_wh, valued_qty, rounding,
@@ -632,7 +665,8 @@ class StockMove(models.Model):
             consumed_qty = sum(q for _o, q, _v in origin_splits)
             remainder_qty = valued_qty - consumed_qty
 
-            out_value = abs(sum(negative_layers.mapped('value')))
+            # None = no out leg to read; 0.0 is a real cost (zero-cost origin layers).
+            out_value = abs(sum(negative_layers.mapped('value'))) if negative_layers else None
 
             if not has_positive_dest and origin_splits:
                 # One position layer per consumed origin, carrying the cost consumed.
@@ -683,6 +717,13 @@ class StockMove(models.Model):
                     f"{len(origin_splits)} origin(s)"
                 )
             else:
+                if not is_return_move and out_value is not None and self._neutralize_standard_position_layer(
+                    positive_layers, dest_wh, valued_qty, rounding, out_value,
+                ):
+                    _logger.info(
+                        f"✅ Re-valued POSITION layer at {dest_wh.name} to the out leg "
+                        f"({out_value:.2f})"
+                    )
                 # Ensure existing positive layer has correct warehouse and origin link
                 for pos_layer in positive_layers:
                     if pos_layer.warehouse_id and pos_layer.warehouse_id.id != dest_wh.id:

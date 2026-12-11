@@ -21,3 +21,4 @@ from . import test_price_difference_origin_value
 from . import test_return_origin_not_negative_layer
 from . import test_revaluation_origin_value
 from . import test_return_does_not_copy_landed_cost_pool
+from . import test_transfer_in_equals_out
