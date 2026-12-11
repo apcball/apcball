@@ -190,8 +190,10 @@ Connect to live Odoo DB via MCP. Available tools:
 
 ### PROD Database Read-only Inspection
 
-- Any request to inspect or read the actual PROD Odoo database is strictly read-only. Do not modify or delete database records, schema, or files.
-- Use read-only ORM operations such as `search`, `read`, and `search_count`, or SQL `SELECT` inside a read-only transaction. Never use `create`, `write`, `unlink`, imports, SQL DML/DDL, module install/upgrade, migrations, tests, service commands, or scripts with side effects on PROD.
+- Any request to inspect or read the actual PROD Odoo database must leave documents, accounting entries, other business records, schema, and files unchanged. The only permitted database write is the automatic MCP API-key usage tracking described below.
+- For MCP inspection of documents or user activity, use only tools whose requested operation is read-only. The existing API-key verification may update only `last_used` and `usage_count` on the authenticated `mcp.api.key` record. This exception does not authorize any other write or an explicit call to change API-key records.
+- Before calling an MCP read tool, verify that its access path has no side effects beyond those two usage fields. If this cannot be established, stop and report the limitation. Do not run actions to reproduce user behavior on PROD when they could change data.
+- Outside that narrow MCP usage-tracking exception, use read-only ORM operations such as `search`, `read`, and `search_count`, or SQL `SELECT` inside a read-only transaction. Never use `create`, `write`, `unlink`, imports, SQL DML/DDL, module install/upgrade, migrations, tests, service commands, or scripts with side effects on PROD.
 - PROD filesystem access is inspection-only: listing, searching, and displaying files are allowed. Never create, edit, delete, rename, move, upload, or copy files. Do not use `scp`, `rsync`, editors, or write-capable commands against PROD.
-- If the available access method cannot guarantee read-only behavior, stop and report the limitation instead of querying through that method.
+- If the available access method cannot guarantee that no data changes occur beyond the permitted MCP usage tracking, stop and report the limitation instead of querying through that method.
 - Never print or expose database credentials, passwords, tokens, or private keys.
